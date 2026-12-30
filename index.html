@@ -37,8 +37,10 @@ a:focus-visible,summary:focus-visible{outline:2px solid #b99aff;outline-offset:5
 .button:hover{background:#ffffff19;transform:translateY(-2px)}
 .nav-action{justify-self:end;padding:9px 16px;white-space:nowrap}
 .hero-body{flex:1;display:grid;place-items:center;text-align:center;padding:70px 24px 58px}
-h1{margin:0;font-family:"General Sans","Microsoft YaHei UI","PingFang SC",sans-serif;font-size:clamp(32px,10.25vw,220px);font-weight:400;line-height:1.02;letter-spacing:-.024em;white-space:nowrap}
-.accent{background:linear-gradient(to left,#6366f1,#a855f7,#fcd34d);background-clip:text;color:transparent}
+h1{margin:0;display:flex;justify-content:center;align-items:baseline;white-space:nowrap;line-height:1.1;text-shadow:0 6px 40px #09071180}
+.hero-wordmark{font-family:"General Sans","Geist Sans",sans-serif;font-size:clamp(23px,4.9vw,78px);font-weight:500;letter-spacing:-.055em;color:#eee9fc}
+.hero-dot{font-family:"General Sans",sans-serif;font-size:clamp(18px,3vw,44px);font-weight:400;color:#c8b2f2;margin-inline:.34em .43em}
+.hero-name{font-family:"Microsoft YaHei Light","Microsoft YaHei UI Light","PingFang SC","Microsoft YaHei UI",sans-serif;font-size:clamp(28px,6.8vw,108px);font-weight:300;letter-spacing:.055em;padding-right:.055em;background:linear-gradient(178deg,#fffcfa 15%,#f4effb 60%,#c9b8e3 105%);background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 5px 22px #09071168)}
 .subtitle{color:hsl(var(--sub)/.8);font-size:clamp(15px,1.5vw,18px);line-height:1.78;max-width:28rem;margin:18px auto 0}
 .cta{padding:22px 29px;margin-top:25px}
 .marquee-row{width:min(1024px,100%);margin:0 auto;display:flex;align-items:center;gap:48px;padding:0 24px 40px}
@@ -75,7 +77,7 @@ body:has(.workspace:target) .hero{display:none}
 </header>
 <div class="hero-body">
 <div>
-<h1 id="hero-title">YT·<span class="accent">漫剧</span>工作台</h1>
+<h1 id="hero-title" aria-label="YT·漫剧工作台"><span class="hero-wordmark">YT</span><span class="hero-dot">·</span><span class="hero-name">漫剧工作台</span></h1>
 <p class="subtitle">在同一个工作台完成剧本、分镜、资产与成片制作。</p>
 <a class="button glass cta" href="#workspace">进入工作台 <span aria-hidden="true">↗</span></a>
 </div>

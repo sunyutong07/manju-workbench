@@ -54,7 +54,7 @@ h1{margin:0;display:flex;justify-content:center;align-items:baseline;white-space
 @keyframes marquee{to{transform:translateX(-50%)}}
 .studio-shell{display:none;min-height:100svh;isolation:isolate;background:radial-gradient(ellipse at 83% 0%,#2a1846 0%,transparent 47%),radial-gradient(ellipse at 5% 94%,#181c42 0%,transparent 45%),#0b0914}
 .studio-shell:has(.workspace-view:target){display:block}
-.workspace-view{display:none}
+.workspace-view{display:none;scroll-margin-top:100vh}
 .workspace-view:target{display:block}
 body:has(.workspace-view:target) .hero{display:none}
 .workspace-view:focus{outline:none}
@@ -88,6 +88,32 @@ body:has(.workspace-view:target) .hero{display:none}
 @media(max-width:335px){.flow-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.flow-card,.flow-arrow{transition:none}}
 @media(max-width:720px){.navbar{grid-template-columns:1fr 1fr;padding:16px 20px}.navbar::after{left:20px;right:20px}.nav-links{display:none}.hero-body{padding:58px 12px}.marquee-row{gap:17px;padding:0 15px 26px}.marquee-label{font-size:12px}.mark-group{gap:36px;padding-right:36px}.haze{height:350px}}
+.script-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:23px}
+.script-heading .studio-title{margin:0}
+.script-actions{display:flex;flex-wrap:wrap;gap:8px}
+.script-button{cursor:pointer;min-height:37px;padding:8px 14px;border:1px solid #e2cdff33;background:#d8bdff0b;color:#eee8fa;border-radius:10px;font-size:13px;line-height:1.4;white-space:nowrap}
+.script-button:hover{background:#d8bdff22}
+.script-button:focus-visible,.script-input:focus-visible,.script-body:focus-visible,.script-item:focus-visible{outline:2px solid #baa0f0;outline-offset:2px}
+.script-button.primary{background:linear-gradient(135deg,#d7bdf8,#b5a3f3);color:#1b102b;border-color:#e8d9ff;font-weight:700}
+.script-button.primary:hover{background:linear-gradient(135deg,#eedcff,#c8b8ff)}
+.script-layout{display:grid;grid-template-columns:minmax(150px, .28fr) minmax(0,1fr);gap:14px}
+.script-panel{min-width:0;border:1px solid #e1ceff27;border-radius:17px;background:linear-gradient(150deg,#e4cfff0e,#ffffff04);box-shadow:inset 0 1px #ffffff10,0 15px 32px #08061144}
+.script-library{padding:15px 10px;max-height:min(68vh,680px);overflow:auto}
+.script-library h3{margin:0 7px 12px;font-size:13px;font-weight:600;color:#e8dcf8}
+.script-list{padding:0;margin:0;list-style:none;display:grid;gap:5px}
+.script-empty{margin:0;padding:6px 7px;color:#bfb0d0;font-size:12px;line-height:1.6}
+.script-item{display:block;width:100%;padding:9px 8px;text-align:left;overflow-wrap:anywhere;background:transparent;color:#e1d7ed;border:1px solid transparent;border-radius:8px;cursor:pointer;font-size:13px}
+.script-item:hover,.script-item[aria-current="true"]{background:#bd9bff19;border-color:#ceb9ff38}
+.script-editor{display:grid;gap:10px;padding:16px}
+.script-label{font-size:13px;color:#e6dcef;font-weight:600}
+.script-input,.script-body{display:block;min-width:0;width:100%;border:1px solid #e2cdff26;border-radius:10px;background:#0e0b1c91;color:#f3ecfb;padding:10px 12px;font:inherit}
+.script-input{font-size:16px}
+.script-body{min-height:clamp(260px,48vh,680px);resize:vertical;font-size:14px;line-height:1.75}
+.script-input::placeholder,.script-body::placeholder{color:#ab9abf;opacity:1}
+.script-status{margin:1px 0 0;min-height:1.3em;font-size:12px;line-height:1.4;color:#c8b9d9;overflow-wrap:anywhere}
+.script-status[data-error="true"]{color:#ffb7cb}
+@media(max-width:1000px){.script-layout{grid-template-columns:minmax(0,1fr)}.script-library{max-height:185px}}
+@media(max-width:560px){.script-heading{display:grid;gap:12px}.script-editor{padding:11px}.script-button{padding:7px 8px}.script-body{min-height:270px}}
 </style>
 </head>
 <body>
@@ -145,8 +171,28 @@ body:has(.workspace-view:target) .hero{display:none}
 <p class="studio-note">从左侧选择一个流程入口。</p>
 </section>
 <section class="workspace-view" id="script" tabindex="-1" aria-labelledby="script-title">
+<div class="script-heading">
 <h2 class="studio-title" id="script-title">剧本</h2>
-<p class="studio-note">此模块将在后续版本开放。</p>
+<div class="script-actions">
+<button class="script-button" type="button" id="script-new">新建剧本</button>
+<button class="script-button" type="button" id="script-import">导入文本</button>
+<input type="file" id="script-file" accept=".txt,.md,.text,text/plain,text/markdown" hidden>
+<button class="script-button primary" type="submit" form="script-editor">保存剧本</button>
+</div>
+</div>
+<div class="script-layout">
+<aside class="script-library script-panel" aria-labelledby="script-library-title">
+<h3 id="script-library-title">已保存剧本</h3>
+<ul class="script-list" id="script-list"></ul>
+</aside>
+<form class="script-editor script-panel" id="script-editor">
+<label class="script-label" for="script-name">剧本名称</label>
+<input class="script-input" id="script-name" maxlength="120" placeholder="未命名剧本" autocomplete="off">
+<label class="script-label" for="script-body">剧本正文</label>
+<textarea class="script-body" id="script-body" placeholder="在此粘贴剧本，或直接开始编写。"></textarea>
+<p class="script-status" id="script-status" role="status"></p>
+</form>
+</div>
 </section>
 <section class="workspace-view" id="storyboard" tabindex="-1" aria-labelledby="storyboard-title">
 <h2 class="studio-title" id="storyboard-title">分镜</h2>
@@ -212,7 +258,10 @@ body:has(.workspace-view:target) .hero{display:none}
 </main>
 <script>
 const video = document.querySelector(".background");
-const activeWorkspace = () => document.querySelector(".workspace-view:target");
+function activeWorkspace() {
+  const view = document.getElementById(location.hash.slice(1));
+  return view?.classList.contains("workspace-view") ? view : null;
+}
 let replayTimer;
 
 function updateVideoOpacity() {
@@ -264,6 +313,182 @@ syncWorkspaceNavigation();
 document.addEventListener("visibilitychange", syncPlayback);
 requestAnimationFrame(updateVideoOpacity);
 syncPlayback();
+</script>
+<script>
+(() => {
+  const storageKey = "yt-workbench:scripts:v1";
+  const list = document.querySelector("#script-list");
+  const form = document.querySelector("#script-editor");
+  const name = document.querySelector("#script-name");
+  const body = document.querySelector("#script-body");
+  const fileInput = document.querySelector("#script-file");
+  const status = document.querySelector("#script-status");
+
+  let current = {id: null, name: "", body: ""};
+  let importRequest = 0;
+  let beforeUnloadActive = false;
+
+  function storageContents() {
+    const scripts = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    if (!Array.isArray(scripts)) throw new Error("Invalid script library");
+    return scripts.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.dataset.error = String(error);
+  }
+
+  function isDirty() {
+    return name.value !== current.name || body.value !== current.body;
+  }
+
+  function preventClose(event) {
+    if (!isDirty()) return;
+    event.preventDefault();
+    event.returnValue = "";
+  }
+
+  function syncCloseGuard() {
+    const dirty = isDirty();
+    if (dirty === beforeUnloadActive) return;
+    if (dirty) addEventListener("beforeunload", preventClose);
+    else removeEventListener("beforeunload", preventClose);
+    beforeUnloadActive = dirty;
+  }
+
+  function loadEditor(entry) {
+    name.value = entry.name;
+    body.value = entry.body;
+    current = {id: entry.id, name: name.value, body: body.value};
+    syncCloseGuard();
+  }
+
+  function renderLibrary(entries) {
+    list.replaceChildren();
+    if (!entries.length) {
+      const empty = document.createElement("li");
+      empty.className = "script-empty";
+      empty.textContent = "暂无已保存剧本";
+      list.append(empty);
+      return;
+    }
+
+    for (const entry of entries) {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.className = "script-item";
+      button.type = "button";
+      button.textContent = entry.name;
+      if (current.id === entry.id) button.setAttribute("aria-current", "true");
+      button.addEventListener("click", () => {
+        if (current.id === entry.id || !canReplace()) return;
+        importRequest++;
+        loadEditor(entry);
+        renderLibrary(entries);
+        showStatus("已打开「" + entry.name + "」");
+        body.focus();
+      });
+      row.append(button);
+      list.append(row);
+    }
+  }
+
+  function canReplace() {
+    return !isDirty() || confirm("当前剧本有未保存的修改。继续会丢弃这些修改，确定继续吗？");
+  }
+
+  function saveScript(event) {
+    event.preventDefault();
+    const entry = {
+      id: current.id || crypto.randomUUID(),
+      name: (name.value.trim() || "未命名剧本").slice(0, 120),
+      body: body.value,
+      updatedAt: Date.now()
+    };
+    try {
+      const entries = [entry, ...storageContents().filter(item => item.id !== entry.id)];
+      localStorage.setItem(storageKey, JSON.stringify(entries));
+      importRequest++;
+      loadEditor(entry);
+      renderLibrary(entries);
+      showStatus("已保存到本机");
+    } catch {
+      showStatus("保存失败，请检查浏览器的本地存储是否可用或空间是否充足。", true);
+    }
+  }
+
+  function readText(buffer) {
+    const bytes = new Uint8Array(buffer);
+    if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+    if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+    try {
+      return new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+    } catch {
+      return new TextDecoder("gb18030", {fatal: true}).decode(bytes);
+    }
+  }
+
+  document.querySelector("#script-new").addEventListener("click", () => {
+    if (!canReplace()) return;
+    importRequest++;
+    loadEditor({id: null, name: "", body: ""});
+    list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    showStatus("新剧本");
+    name.focus();
+  });
+
+  document.querySelector("#script-import").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+    const request = ++importRequest;
+    if (!/\.(txt|md|text)$/i.test(file.name)) {
+      showStatus("请选择 TXT 或 Markdown 文本文件。", true);
+      return;
+    }
+    try {
+      const text = readText(await file.arrayBuffer());
+      if (request !== importRequest || !canReplace()) return;
+      loadEditor({id: null, name: "", body: ""});
+      name.value = file.name.replace(/\.[^.]+$/, "").slice(0, 120);
+      body.value = text;
+      list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      syncCloseGuard();
+      showStatus("已导入「" + file.name + "」，保存后会加入剧本列表。");
+      body.focus();
+    } catch {
+      if (request === importRequest) showStatus("无法读取此文件。请使用 UTF-8、UTF-16 或 GB18030 编码的文本。", true);
+    }
+  });
+
+  form.addEventListener("input", () => {
+    syncCloseGuard();
+    showStatus(isDirty() ? "有未保存的修改" : current.id ? "已保存到本机" : "");
+  });
+  form.addEventListener("submit", saveScript);
+  document.addEventListener("keydown", event => {
+    if (location.hash === "#script" && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  addEventListener("storage", event => {
+    if (event.key !== storageKey) return;
+    try { renderLibrary(storageContents()); }
+    catch { showStatus("无法读取本机剧本列表。", true); }
+  });
+
+  try {
+    const entries = storageContents();
+    if (entries.length) loadEditor(entries[0]);
+    renderLibrary(entries);
+  } catch {
+    showStatus("无法读取本机剧本列表。", true);
+  }
+})();
 </script>
 </body>
 </html>

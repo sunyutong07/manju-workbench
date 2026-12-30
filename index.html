@@ -52,11 +52,30 @@ h1{margin:0;display:flex;justify-content:center;align-items:baseline;white-space
 .mark{display:inline-flex;align-items:center;gap:9px;font-weight:600;white-space:nowrap}
 .mark i{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;font-size:12px;font-style:normal}
 @keyframes marquee{to{transform:translateX(-50%)}}
-.workspace{display:none;min-height:100svh;padding:clamp(26px,7vw,90px)}
-.workspace:target{display:block}
-body:has(.workspace:target) .hero{display:none}
-.workspace h2{font-size:clamp(32px,6vw,76px);font-weight:400;margin:15vh 0 18px}
-.workspace p{color:hsl(var(--sub))}
+.workspace-view{display:none;min-height:100svh;isolation:isolate;background:radial-gradient(ellipse at 82% 2%,#301b4f 0%,transparent 42%),radial-gradient(ellipse at 8% 93%,#171d46 0%,transparent 43%),#0b0914}
+.workspace-view:target{display:block}
+body:has(.workspace-view:target) .hero{display:none}
+.workspace-view:focus{outline:none}
+.studio-bar{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:74px;padding:14px clamp(20px,5vw,72px);border-bottom:1px solid #e3d6ff1b;background:#110c1b70;backdrop-filter:blur(16px)}
+.studio-bar .brand{font-size:16px;font-weight:600;letter-spacing:0}
+.studio-bar .brand-mark{flex:none}
+.studio-back{min-height:37px;padding:8px 15px;white-space:nowrap}
+.studio-content{width:min(1120px,100%);margin:auto;padding:clamp(40px,6vw,88px) clamp(20px,4vw,42px) 64px}
+.studio-title{margin:0 0 33px;font-weight:400;font-size:clamp(33px,5vw,58px);letter-spacing:.035em;line-height:1.16;color:#f4edff}
+.flow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;list-style:none;padding:0;margin:0}
+.flow-grid li{display:flex;min-width:0}
+.flow-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;flex:1;min-height:183px;padding:22px 23px;border:1px solid #e1ceff24;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 0 0,hsl(var(--tint)/.17),transparent 77%),linear-gradient(145deg,#ffffff09,#ffffff04);box-shadow:inset 0 1px #ffffff12,0 12px 30px #03020a37;transition:box-shadow .22s,transform .22s,border-color .22s}
+.flow-card:hover,.flow-card:focus-visible{transform:translateY(-3px);border-color:hsl(var(--tint)/.62);box-shadow:inset 0 1px #ffffff17,0 13px 40px hsl(var(--tint)/.17)}
+.flow-icon{display:grid;place-items:center;width:44px;height:44px;margin-bottom:17px;border:1px solid hsl(var(--tint)/.37);border-radius:13px;background:linear-gradient(150deg,hsl(var(--tint)/.23),hsl(var(--tint)/.065));box-shadow:inset 0 1px #ffffff21;color:hsl(var(--tint));font:24px/1 "Segoe UI Symbol",sans-serif}
+.flow-title{margin:0;font-size:22px;font-weight:600;letter-spacing:.04em}
+.flow-summary{margin:7px 0 0;color:#c7bed5;font-size:13px;line-height:1.55}
+.flow-arrow{position:absolute;top:23px;right:23px;color:#c2b4d1;font-size:17px;transition:transform .22s,color .22s}
+.flow-card:hover .flow-arrow{transform:translate(2px,-2px);color:white}
+.module-card{min-height:175px;padding:24px;border:1px solid #e1ceff24;border-radius:20px;background:#ffffff0a;color:#cdc3df;line-height:1.65}
+.module-card p{margin:0}
+@media(max-width:720px){.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.flow-card{min-height:158px;padding:15px}.flow-icon{width:36px;height:36px;margin-bottom:12px;font-size:20px}.flow-title{font-size:19px}.flow-arrow{top:15px;right:15px}.studio-bar .brand{font-size:13px}.studio-back{font-size:12px;padding-inline:10px}}
+@media(max-width:335px){.flow-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.flow-card,.flow-arrow{transition:none}}
 @media(max-width:720px){.navbar{grid-template-columns:1fr 1fr;padding:16px 20px}.navbar::after{left:20px;right:20px}.nav-links{display:none}.hero-body{padding:58px 12px}.marquee-row{gap:17px;padding:0 15px 26px}.marquee-label{font-size:12px}.mark-group{gap:36px;padding-right:36px}.haze{height:350px}}
 </style>
 </head>
@@ -68,10 +87,10 @@ body:has(.workspace:target) .hero{display:none}
 <header class="navbar">
 <a class="brand" href="#" aria-label="YT 起始页"><span class="brand-mark" aria-hidden="true">✦</span>YT</a>
 <nav class="nav-links" aria-label="工作台导航">
-<details><summary>功能 <i class="chevron" aria-hidden="true"></i></summary><div class="drop"><a href="#workspace" data-module="剧本与分镜">剧本与分镜</a><a href="#workspace" data-module="角色与场景">角色与场景</a></div></details>
-<a href="#workspace" data-module="制作流程">制作流程</a>
-<a href="#workspace" data-module="项目管理">项目管理</a>
-<details><summary>使用指南 <i class="chevron" aria-hidden="true"></i></summary><div class="drop"><a href="#workspace" data-module="快速开始">快速开始</a></div></details>
+<details><summary>功能 <i class="chevron" aria-hidden="true"></i></summary><div class="drop"><a href="#script">剧本</a><a href="#storyboard">分镜</a><a href="#character">角色</a><a href="#scene">场景</a></div></details>
+<a href="#workspace">制作流程</a>
+<a href="#workspace">项目管理</a>
+<details><summary>使用指南 <i class="chevron" aria-hidden="true"></i></summary><div class="drop"><a href="#workspace">快速开始</a></div></details>
 </nav>
 <a class="button glass nav-action" href="#workspace">打开工作台</a>
 </header>
@@ -92,15 +111,84 @@ body:has(.workspace:target) .hero{display:none}
 </div>
 </div>
 </section>
-<section class="workspace" id="workspace" tabindex="-1" aria-labelledby="workspace-title">
-<a href="#" class="button glass nav-action">← 返回起始页</a>
-<h2 id="workspace-title">YT·漫剧工作台</h2>
-<p>制作模块将在后续版本开放。</p>
+<section class="workspace-view" id="workspace" tabindex="-1" aria-labelledby="workspace-title">
+<header class="studio-bar"><a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a><a class="button glass studio-back" href="#"><span aria-hidden="true">←</span> 返回起始页</a></header>
+<div class="studio-content">
+<h2 class="studio-title" id="workspace-title">制作流程</h2>
+<ul class="flow-grid">
+<li><a class="flow-card" href="#script" style="--tint:268 95% 83%">
+<span class="flow-icon" aria-hidden="true">▤</span><span class="flow-arrow" aria-hidden="true">↗</span>
+<h3 class="flow-title">剧本</h3><p class="flow-summary">整理故事大纲、集数与对白。</p>
+</a></li>
+<li><a class="flow-card" href="#storyboard" style="--tint:251 91% 81%">
+<span class="flow-icon" aria-hidden="true">▦</span><span class="flow-arrow" aria-hidden="true">↗</span>
+<h3 class="flow-title">分镜</h3><p class="flow-summary">将剧本拆成可执行的分镜。</p>
+</a></li>
+<li><a class="flow-card" href="#character" style="--tint:302 71% 81%">
+<span class="flow-icon" aria-hidden="true">♙</span><span class="flow-arrow" aria-hidden="true">↗</span>
+<h3 class="flow-title">角色</h3><p class="flow-summary">管理人物设定、妆造和参考图。</p>
+</a></li>
+<li><a class="flow-card" href="#scene" style="--tint:223 90% 80%">
+<span class="flow-icon" aria-hidden="true">◇</span><span class="flow-arrow" aria-hidden="true">↗</span>
+<h3 class="flow-title">场景</h3><p class="flow-summary">管理场景设定、环境和参考图。</p>
+</a></li>
+<li><a class="flow-card" href="#shot" style="--tint:288 74% 81%">
+<span class="flow-icon" aria-hidden="true">◎</span><span class="flow-arrow" aria-hidden="true">↗</span>
+<h3 class="flow-title">镜头</h3><p class="flow-summary">安排镜头制作与素材版本。</p>
+</a></li>
+<li><a class="flow-card" href="#film" style="--tint:240 91% 84%">
+<span class="flow-icon" aria-hidden="true">▷</span><span class="flow-arrow" aria-hidden="true">↗</span>
+<h3 class="flow-title">成片</h3><p class="flow-summary">组织剪辑、声音和交付。</p>
+</a></li>
+</ul>
+</div>
+</section>
+<section class="workspace-view" id="script" tabindex="-1" aria-labelledby="script-title">
+<header class="studio-bar"><a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a><a class="button glass studio-back" href="#workspace"><span aria-hidden="true">←</span> 返回制作流程</a></header>
+<div class="studio-content">
+<h2 class="studio-title" id="script-title">剧本</h2>
+<div class="module-card"><p>此模块将在后续版本开放。</p></div>
+</div>
+</section>
+<section class="workspace-view" id="storyboard" tabindex="-1" aria-labelledby="storyboard-title">
+<header class="studio-bar"><a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a><a class="button glass studio-back" href="#workspace"><span aria-hidden="true">←</span> 返回制作流程</a></header>
+<div class="studio-content">
+<h2 class="studio-title" id="storyboard-title">分镜</h2>
+<div class="module-card"><p>此模块将在后续版本开放。</p></div>
+</div>
+</section>
+<section class="workspace-view" id="character" tabindex="-1" aria-labelledby="character-title">
+<header class="studio-bar"><a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a><a class="button glass studio-back" href="#workspace"><span aria-hidden="true">←</span> 返回制作流程</a></header>
+<div class="studio-content">
+<h2 class="studio-title" id="character-title">角色</h2>
+<div class="module-card"><p>此模块将在后续版本开放。</p></div>
+</div>
+</section>
+<section class="workspace-view" id="scene" tabindex="-1" aria-labelledby="scene-title">
+<header class="studio-bar"><a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a><a class="button glass studio-back" href="#workspace"><span aria-hidden="true">←</span> 返回制作流程</a></header>
+<div class="studio-content">
+<h2 class="studio-title" id="scene-title">场景</h2>
+<div class="module-card"><p>此模块将在后续版本开放。</p></div>
+</div>
+</section>
+<section class="workspace-view" id="shot" tabindex="-1" aria-labelledby="shot-title">
+<header class="studio-bar"><a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a><a class="button glass studio-back" href="#workspace"><span aria-hidden="true">←</span> 返回制作流程</a></header>
+<div class="studio-content">
+<h2 class="studio-title" id="shot-title">镜头</h2>
+<div class="module-card"><p>此模块将在后续版本开放。</p></div>
+</div>
+</section>
+<section class="workspace-view" id="film" tabindex="-1" aria-labelledby="film-title">
+<header class="studio-bar"><a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a><a class="button glass studio-back" href="#workspace"><span aria-hidden="true">←</span> 返回制作流程</a></header>
+<div class="studio-content">
+<h2 class="studio-title" id="film-title">成片</h2>
+<div class="module-card"><p>此模块将在后续版本开放。</p></div>
+</div>
 </section>
 </main>
 <script>
 const video = document.querySelector(".background");
-const heading = document.querySelector("#workspace-title");
+const activeWorkspace = () => document.querySelector(".workspace-view:target");
 let replayTimer;
 
 function updateVideoOpacity() {
@@ -113,7 +201,7 @@ function updateVideoOpacity() {
 }
 
 function playBackground() {
-  if (!document.hidden && location.hash !== "#workspace") {
+  if (!document.hidden && !activeWorkspace()) {
     video.play().catch(() => {});
   }
 }
@@ -128,15 +216,13 @@ video.addEventListener("ended", () => {
 
 function syncPlayback() {
   clearTimeout(replayTimer);
-  if (document.hidden || location.hash === "#workspace") video.pause();
+  if (document.hidden || activeWorkspace()) video.pause();
   else playBackground();
 }
 
-document.querySelectorAll('a[href="#workspace"]').forEach(link => {
-  link.addEventListener("click", () => {
-    heading.textContent = link.dataset.module || "YT·漫剧工作台";
-    link.closest("details")?.removeAttribute("open");
-  });
+document.querySelector(".nav-links").addEventListener("click", event => {
+  const link = event.target.closest("a");
+  if (link) link.closest("details")?.removeAttribute("open");
 });
 addEventListener("hashchange", syncPlayback);
 document.addEventListener("visibilitychange", syncPlayback);

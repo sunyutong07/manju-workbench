@@ -72,6 +72,16 @@ body:has(.workspace-view:target) .hero{display:none}
 .studio-main{min-width:0;padding:clamp(33px,6vw,84px) clamp(18px,6vw,86px)}
 .studio-title{margin:0 0 17px;font-weight:400;font-size:clamp(28px,4.6vw,56px);letter-spacing:.035em;line-height:1.16;color:#f4edff}
 .studio-note{margin:0;color:#c7bed5;font-size:14px;line-height:1.65}
+.workshop-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:13px;list-style:none;margin:27px 0 0;padding:0}
+.workshop-flow li{display:flex;min-width:0}
+.workshop-step{position:relative;display:flex;flex:1;flex-direction:column;min-height:144px;padding:16px;border:1px solid #e1ceff2b;border-radius:16px;background:linear-gradient(150deg,#d2afff18,#ffffff04 80%);box-shadow:inset 0 1px #ffffff12;transition:background .18s,border-color .18s}
+.workshop-step:hover,.workshop-step:focus-visible{background:linear-gradient(150deg,#d2afff31,#ffffff08);border-color:#d2afff70}
+.step-order{width:max-content;padding:3px 7px;border:1px solid #cfb5ff35;border-radius:6px;color:#d7c1ff;background:#cfb5ff12;font-size:11px;font-variant-numeric:tabular-nums}
+.step-arrow{position:absolute;right:15px;top:15px;color:#c4afd9}
+.workshop-step h3{margin:13px 0 4px;font-size:19px;font-weight:600}
+.workshop-step p{margin:0;color:#c7bed5;font-size:13px;line-height:1.55}
+.workshop-back{display:inline-block;margin:0 0 21px;color:#d7c1ff;font-size:14px}
+.workshop-back:hover{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:560px){.studio-bar .brand{font-size:13px}.studio-back{font-size:12px;padding-inline:10px}.studio-layout{grid-template-columns:91px minmax(0,1fr)}.studio-sidebar{padding:15px 6px}.flow-nav a{padding:7px 6px;gap:5px;font-size:13px}.flow-icon{width:23px;height:23px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){.flow-nav a{transition:none}}
 @media(max-width:720px){.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.flow-card{min-height:158px;padding:15px}.flow-icon{width:36px;height:36px;margin-bottom:12px;font-size:20px}.flow-title{font-size:19px}.flow-arrow{top:15px;right:15px}.studio-bar .brand{font-size:13px}.studio-back{font-size:12px;padding-inline:10px}}
@@ -125,6 +135,7 @@ body:has(.workspace-view:target) .hero{display:none}
 <a href="#character"><span class="flow-icon" aria-hidden="true">♙</span><span>角色</span></a>
 <a href="#scene"><span class="flow-icon" aria-hidden="true">◇</span><span>场景</span></a>
 <a href="#shot"><span class="flow-icon" aria-hidden="true">◎</span><span>镜头</span></a>
+<a href="#workshop"><span class="flow-icon" aria-hidden="true">◈</span><span>工坊</span></a>
 <a href="#film"><span class="flow-icon" aria-hidden="true">▷</span><span>成片</span></a>
 </nav>
 </aside>
@@ -151,6 +162,44 @@ body:has(.workspace-view:target) .hero{display:none}
 </section>
 <section class="workspace-view" id="shot" tabindex="-1" aria-labelledby="shot-title">
 <h2 class="studio-title" id="shot-title">镜头</h2>
+<p class="studio-note">此模块将在后续版本开放。</p>
+</section>
+<section class="workspace-view" id="workshop" tabindex="-1" aria-labelledby="workshop-title">
+<h2 class="studio-title" id="workshop-title">工坊</h2>
+<ol class="workshop-flow" aria-label="漫剧制作顺序">
+<li><a class="workshop-step" href="#script">
+<span class="step-order" aria-hidden="true">01</span><span class="step-arrow" aria-hidden="true">↗</span>
+<h3>剧本</h3><p>整理故事结构、人物和对白。</p>
+</a></li>
+<li><a class="workshop-step" href="#episodes">
+<span class="step-order" aria-hidden="true">02</span><span class="step-arrow" aria-hidden="true">↗</span>
+<h3>分集</h3><p>拆分集数，安排每集的情节。</p>
+</a></li>
+<li><a class="workshop-step" href="#storyboard">
+<span class="step-order" aria-hidden="true">03</span><span class="step-arrow" aria-hidden="true">↗</span>
+<h3>分镜</h3><p>把剧本转化为可执行的分镜。</p>
+</a></li>
+<li><a class="workshop-step" href="#character">
+<span class="step-order" aria-hidden="true">04</span><span class="step-arrow" aria-hidden="true">↗</span>
+<h3>角色</h3><p>整理人物设定、妆造和参考图。</p>
+</a></li>
+<li><a class="workshop-step" href="#scene">
+<span class="step-order" aria-hidden="true">05</span><span class="step-arrow" aria-hidden="true">↗</span>
+<h3>场景</h3><p>整理场景设定和环境参考。</p>
+</a></li>
+<li><a class="workshop-step" href="#shot">
+<span class="step-order" aria-hidden="true">06</span><span class="step-arrow" aria-hidden="true">↗</span>
+<h3>镜头</h3><p>管理镜头制作和素材版本。</p>
+</a></li>
+<li><a class="workshop-step" href="#film">
+<span class="step-order" aria-hidden="true">07</span><span class="step-arrow" aria-hidden="true">↗</span>
+<h3>成片</h3><p>汇总剪辑、声音和交付。</p>
+</a></li>
+</ol>
+</section>
+<section class="workspace-view" id="episodes" tabindex="-1" aria-labelledby="episodes-title">
+<a class="workshop-back" href="#workshop">← 返回工坊</a>
+<h2 class="studio-title" id="episodes-title">分集</h2>
 <p class="studio-note">此模块将在后续版本开放。</p>
 </section>
 <section class="workspace-view" id="film" tabindex="-1" aria-labelledby="film-title">
@@ -201,8 +250,9 @@ document.querySelector(".nav-links").addEventListener("click", event => {
 });
 function syncWorkspaceNavigation() {
   const current = activeWorkspace();
+  const selectedId = current?.id === "episodes" ? "workshop" : current?.id;
   document.querySelectorAll(".flow-nav a").forEach(link => {
-    if (link.hash === "#" + current?.id) link.setAttribute("aria-current", "page");
+    if (link.hash === "#" + selectedId) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
 }

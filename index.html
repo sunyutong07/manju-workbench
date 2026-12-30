@@ -1,0 +1,59 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11172e">
+<title>全流程漫剧工作台</title>
+<style>
+:root{color-scheme:dark;font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:#f7f5ff;background:#10152b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:clamp(18px,5vw,76px);background:radial-gradient(ellipse at 75% 11%,#4d3d60 0%,transparent 36%),radial-gradient(ellipse at 12% 87%,#333151 0%,transparent 38%),radial-gradient(ellipse at 84% 95%,#243859 0%,transparent 35%),#10152b}
+.shell{position:relative;isolation:isolate;overflow:hidden;width:min(1120px,100%);min-height:610px;border:1px solid transparent;border-radius:36px;background:linear-gradient(137deg,#252e48,#141b34 42%,#202841 73%,#30314e) padding-box,linear-gradient(135deg,#b4d7ed,#575e84 28%,#e4bbd7 49%,#4c597d 70%,#d2c0e6) border-box;box-shadow:0 34px 100px #070b20b0,inset 0 0 34px #889dc019}
+.shell::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 88% 9%,#e9a9cd32,transparent 35%),radial-gradient(ellipse at 0% 87%,#d498c42e,transparent 31%),radial-gradient(ellipse at 92% 100%,#8ec7f337,transparent 34%)}
+.brand{height:78px;margin:0 clamp(26px,5vw,62px);display:flex;align-items:center;border-bottom:1px solid #d0d9ff23}
+.mark{position:relative;display:block;width:35px;height:31px;filter:drop-shadow(0 0 10px #abacf764)}
+.mark::before,.mark::after{content:"";position:absolute;width:16px;height:24px;border-radius:6px;top:3px;transform:rotate(-20deg);background:linear-gradient(150deg,#eff7ff,#a3b9e7 65%,#776baf)}
+.mark::after{left:14px;transform:rotate(18deg);background:linear-gradient(150deg,#fff2f3,#e1accf 70%,#9679ab);mix-blend-mode:screen}
+.landing{min-height:530px;padding:40px clamp(26px,5vw,62px);display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+h1{font-size:clamp(40px,6vw,78px);line-height:1.19;letter-spacing:-.055em;margin:0 0 38px;font-weight:750}
+h1 span{display:block;background:linear-gradient(105deg,#fff0f1 4%,#e6b9d3 55%,#bbcaf8);background-clip:text;color:transparent}
+.action{display:inline-flex;align-items:center;gap:24px;border-radius:100px;padding:15px 23px 15px 27px;color:#261d34;font-size:16px;font-weight:700;text-decoration:none;background:linear-gradient(105deg,#ffe0dc,#e9bcd7);box-shadow:inset 0 1px 1px #fff,0 6px 28px #df9fbe36;transition:transform .18s,box-shadow .18s}
+.action:hover{transform:translateY(-2px);box-shadow:inset 0 1px 1px #fff,0 8px 32px #df9fbe65}
+a:focus-visible{outline:2px solid #fff;outline-offset:5px}
+.art{position:relative;aspect-ratio:1.1;isolation:isolate}
+.art::before{content:"";position:absolute;inset:5% 0;background:radial-gradient(ellipse at 74% 20%,#f7acc96a,transparent 55%),radial-gradient(ellipse at 19% 77%,#82bdf879,transparent 53%);filter:blur(34px)}
+.pane{position:absolute;border:1px solid transparent;border-radius:24px;box-shadow:0 24px 38px #080d26a3,inset 0 0 24px #d6d5ff27}
+.back{width:71%;height:60%;top:10%;left:22%;transform:rotate(12deg);background:radial-gradient(ellipse at 84% 1%,#d394b7,transparent 58%),linear-gradient(140deg,#455271,#30324f) padding-box,linear-gradient(125deg,#bac9f4,#6f7098,#f2c5dc) border-box;background-clip:padding-box,padding-box,border-box}
+.middle{width:73%;height:61%;top:21%;left:12%;transform:rotate(-9deg);background:radial-gradient(ellipse at 0 55%,#668fc7,transparent 64%),linear-gradient(120deg,#3e567b,#292c4a) padding-box,linear-gradient(145deg,#afdcfa,#5b6387,#e0bfd9) border-box;background-clip:padding-box,padding-box,border-box}
+.front{width:76%;height:61%;top:32%;left:13%;transform:rotate(5deg);background:radial-gradient(ellipse at 100% 0,#edabcb94,transparent 55%),radial-gradient(ellipse at 0 100%,#83b7eaa8,transparent 59%),linear-gradient(135deg,#3e4c71b3,#242944de) padding-box,linear-gradient(135deg,#b9e4fb,#7881a0 34%,#f7c5df 65%,#797fa5 84%,#b1d3ff) border-box;background-clip:padding-box,padding-box,border-box;background-origin:border-box;backdrop-filter:blur(13px)}
+.front::before{content:"";position:absolute;inset:12% 9%;border-radius:12px;border:1px solid #f2e6ff41;background:linear-gradient(155deg,#e4e9ff14,transparent 64%);mask-image:linear-gradient(135deg,#000,#0004)}
+.front::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(110deg,transparent 27%,#e7edff20 41%,transparent 65%);pointer-events:none}
+.workspace{display:none;padding:clamp(28px,6vw,72px);min-height:530px}
+.workspace:target{display:block}
+.shell:has(.workspace:target) .landing{display:none}
+.workspace a{color:#e9c8e5;text-underline-offset:4px}
+.workspace h2{font-size:clamp(28px,4vw,48px);margin:34px 0 18px}
+.workspace p{color:#cdcde0;margin:0}
+@media(max-width:700px){.shell{min-height:0;border-radius:27px}.brand{height:62px}.landing{grid-template-columns:1fr;gap:16px;min-height:0;padding-top:42px;padding-bottom:30px}h1{margin-bottom:26px}.art{width:min(100%,390px);justify-self:center}.workspace{min-height:400px}.pane{border-radius:18px}}
+@media(prefers-reduced-motion:reduce){.action{transition:none}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="brand"><span class="mark" aria-hidden="true"></span></header>
+<section class="landing" aria-labelledby="title">
+<div>
+<h1 id="title">全流程<span>漫剧工作台</span></h1>
+<a class="action" href="#workspace">进入工作台 <span aria-hidden="true">→</span></a>
+</div>
+<div class="art" aria-hidden="true"><div class="pane back"></div><div class="pane middle"></div><div class="pane front"></div></div>
+</section>
+<section class="workspace" id="workspace" aria-labelledby="workspace-title" tabindex="-1">
+<a href="#">← 返回起始页</a>
+<h2 id="workspace-title">全流程漫剧工作台</h2>
+<p>制作模块将在后续版本开放。</p>
+</section>
+</main>
+</body>
+</html>

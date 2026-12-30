@@ -3,185 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#09090a">
-<title>YT·全流程工作台</title>
+<meta name="theme-color" content="#07010e">
+<title>YT·漫剧工作台</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/index.css">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&amp;display=swap">
 <style>
-@font-face{font-family:WorkbenchTitle;src:url(data:font/woff2;base64,AAEAAAANAIAAAwBQR1NVQkR0THUAAAEEAAAAHk9TLzJV6WsfAAAB7AAAAGBjbWFwQ//4cwAAAkwAAAB8Z2FzcAAAABAAAADkAAAACGdseWafmGlcAAAE6AAAA7ZoZWFkHB0+KgAAAbQAAAA2aGhlYQdSB3gAAAFkAAAAJGhtdHghTwKFAAABiAAAACxsb2NhBQIGCAAAAOwAAAAYbWF4cAAlALsAAAEkAAAAIG5hbWUqrUmCAAACyAAAAiBwb3N0/58AMgAAAUQAAAAgcHJlcGgGjIUAAADcAAAAB7gB/4WwBI0AAAEAAf//AA8AAAAkADsAWACQAMsA+wEZAW8BzQHNAdsAAQAAAAoAHAAcAAFERkxUAAgABAAAAAD//wAAAAAAAAABAAAACwCTABEAJgAFAAEAAAAAAAAAAAAAAAAAAwABAAMAAAAAAAD/nAAyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAA3D/iAAABEj/yf+1BBYD6AAAAAAAAAAAAAAAAAAAAAsCWABuAnz/yQJX/8kDmAAkA5gAKQOYAGADmAA9A5gAKgOYABoA+gAAA5gBVwABAAAAAgBC0hHjUF8PPPUAAwPoAAAAANOEGlkAAAAA5aHfs//J/2gEFgORAAAABgACAAAAAAAAAAQDkQGQAAUAAAKKAlgAAABLAooCWAAAAV4AMgEzAAAAAAAAAAAAAAAAgAAAIwgBAEoAAAASAAAAAFpZRUMAwAAgegsDcP+IAAADkQCYAAQAAQAAAAACAAK8AAAAIAABAAAAAgAAAAMAAAAUAAMAAQAAABQABABoAAAAFgAQAAMABgAgAFQAWQC3T1xRaFPwXeVtQXoL//8AAAAgAFQAWQC3T1xRaFPwXeVtQXoL////6f+t/6n/U7CnrpysFaIhksaF/QABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAZgADAAEECQAAALoBAAADAAEECQABABgA6AADAAEECQACAA4A2gADAAEECQADADwAngADAAEECQAEACgAdgADAAEECQAFABoAXAADAAEECQAGACYANgADAAEECQAOADYAAABoAHQAdABwAHMAOgAvAC8AbwBwAGUAbgBmAG8AbgB0AGwAaQBjAGUAbgBzAGUALgBvAHIAZwBaAEMATwBPAEwASwB1AGEAaQBMAGUALQBSAGUAZwB1AGwAYQByAFYAZQByAHMAaQBvAG4AIAAyAC4AMAAwADEAWgBDAE8ATwBMACAASwB1AGEAaQBMAGUAIABSAGUAZwB1AGwAYQByADIALgAwADAAMQA7AFoAWQBFAEMAOwBaAEMATwBPAEwASwB1AGEAaQBMAGUALQBSAGUAZwB1AGwAYQByAFIAZQBnAHUAbABhAHIAWgBDAE8ATwBMACAASwB1AGEAaQBMAGUAQwBvAHAAeQByAGkAZwBoAHQAIAAyADAAMQA4ACAAVABoAGUAIABaAEMATwBPAEwAIABLAHUAYQBpAEwAZQAgAFAAcgBvAGoAZQBjAHQAIABBAHUAdABoAG8AcgBzACAAKABoAHQAdABwAHMAOgAvAC8AZwBpAHQAaAB1AGIALgBjAG8AbQAvAGcAbwBvAGcAbABlAGYAbwBuAHQAcwAvAHoAYwBvAG8AbAAtAGsAdQBhAGkAbABlACkABQBuAIIB/gISAAMABgAJAAwADwAAJSERIQc3IQcRNxcRBwchJwH+/nABkMiC/vwegr6CoAEEgoIBkKqCHv78goIBBIKgggAAAf/J//sCswLVAAcAAAElAycTJTcFArH+txhfGv6+BALmAl0L/ZMDAm0LXxsAAAL/yf/qAqIC5QADAAoAABMDNxMTJxM3ARcBt+5F7T5eBhABcj/+ngGlAQE//wD+BQEBdiEBSUf+xgACACT/xQN1AwoAEwAbAAABByUXBScHJxMHJxMXBwUHJQcFByU3FwcTBwMHAjMLAUQJ/q0BCV8qYkn4RyEBGQT+2QoBGQL80/ZETyNfHk8BVqkfXSEDjAYCU3M8ASM9Jg1eDZUDX6/6QlD9YwUCSFAAAQAp/84DcAMCAB8AACUXJRcFJyUnJzcXJwcnBycBFwUlMzcnNwUHJxcHFxcHAgYFAT0E/QMDAWAFwAO5BOkBVDgBszj+uAErA8X5KQGBKXsBzwTLAp9lDF8ZXA1qBV4EZwNNPksBRE3zBQN3VbhVO1kDagRfAAMAYP/TAzkC/QAKABIAFgAAExMXByUnNxcHJwUTJwM3JRcDByc3BRdgfVZaAb0fVG5TIf3NMS0ZLAJTL18vIkP+IBIB3gEfJ85FOS3MLTtY/koqASAzHjz+riFf7hfGAAEAPf/zA1sC3QALAAABAyUXBSclEyU3BQcCFzABawn86wkBSTL+5wcCTAgCYf4YIV5JXx4B+RZeLl4AAAYAKv/CA20DDwARABUAHAAjACcAKwAAATcnNxc3FwUHJSc3FwcFJzcHJzcXBwMTJzcXFwMlJwM3FxcHATcTBycTFwMBEPAsVEHkAv6FSAEZMlFXIv5MMVdY1UaBRpV3akZ9CH4CWC4XXhRkBP6BXQRe+2xYawKLB1AtegdfCp4iUTGPRzZDwAJfP4w//eQBW3g/jC/+iwsqARsH8ANeAUAB/r4CGAErIf7WAAAEABr/zwN/AwAABwAeACIANgAAAScnNyUXBwclJRcHFzcXBxcXBycXBwMHJxMHJzcnBwU3BRcXBzcXBwczFSE1MzcHJzc3IzUhFQHiLhYuAXEvDDD9EAEeH2MEhQOGAXQnSwVfBk9aYUcFkQJfAqUI/vQNoAKUBJsC2f4gqgF9BIMCiAF6Abwr2DUMMuYs1GFZIrcGXgZGNFci2AEBLP4bATgDXgabIByGCX3eWQZeBldfX1MFXgVdXV0AAAEBVwEJAi4B3QADAAABByc3Ai45njkBp543nQAA) format('woff2');font-display:swap}
-:root{color-scheme:dark;background:#09090a;color:#f6f5f3;font-family:"Arial Rounded MT Bold","幼圆","Microsoft YaHei UI",sans-serif}
+:root{color-scheme:dark;--background:260 87% 3%;--foreground:40 6% 95%;--sub:40 6% 82%;background:hsl(var(--background));color:hsl(var(--foreground));font-family:"Geist Sans","Microsoft YaHei UI","PingFang SC",sans-serif}
 *{box-sizing:border-box}
 body{margin:0}
-.scene{position:relative;isolation:isolate;min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#101011,#070708 75%)}
-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.orbit{position:absolute;left:50%;top:42%;width:min(75svh,86vw);aspect-ratio:1;border:1px solid #eee0d310;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:0}
-.orbit::after{content:"";position:absolute;inset:5%;border:1px solid #eee0d308;border-radius:50%}
-.title{position:absolute;z-index:2;left:50%;top:72%;width:100%;transform:translate(-50%,-50%);margin:0;padding:0 4vw;text-align:center;font-size:clamp(25px,8vw,130px);font-family:WorkbenchTitle,"Arial Rounded MT Bold","Microsoft YaHei UI",sans-serif;font-weight:400;letter-spacing:.025em;line-height:1.22;white-space:nowrap}
-.title a{display:inline-block;color:inherit;text-decoration:none;-webkit-text-stroke:.45px currentColor;text-shadow:0 3px 32px #080808;transition:color .2s;visibility:hidden}
-.title a:hover{color:#d9d4d2}
-a:focus-visible{outline:1px solid #fff;outline-offset:8px;border-radius:8px}
-.workspace{display:none;position:relative;z-index:3;min-height:100svh;background:#09090a;padding:clamp(24px,7vw,94px)}
+a{color:inherit;text-decoration:none}
+button,summary{font:inherit}
+a:focus-visible,summary:focus-visible{outline:2px solid #b99aff;outline-offset:5px}
+.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:100svh;overflow:hidden}
+.background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;z-index:-2}
+.haze{position:absolute;top:50%;left:50%;width:min(984px,95vw);height:527px;transform:translate(-50%,-50%);background:#080910;filter:blur(82px);opacity:.9;pointer-events:none;z-index:-1}
+.navbar{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:20px 32px;gap:28px}
+.navbar::after{content:"";position:absolute;bottom:-3px;left:32px;right:32px;height:1px;background:linear-gradient(to right,transparent,hsl(var(--foreground)/.2),transparent)}
+.brand{justify-self:start;display:inline-flex;align-items:center;gap:9px;font-size:22px;font-weight:700;letter-spacing:-.045em}
+.brand-mark{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;color:#1b0b28;background:linear-gradient(145deg,#fbe1a1,#bb86ef 58%,#9e9df8);box-shadow:0 0 24px #ba8ff55e;font-size:18px}
+.nav-links{display:flex;align-items:center;gap:clamp(16px,3.3vw,48px);font-size:14px}
+.nav-links a,.nav-links summary{color:hsl(var(--foreground)/.88);transition:color .2s}
+.nav-links a:hover,.nav-links summary:hover{color:#fff}
+.nav-links details{position:relative}
+.nav-links summary{cursor:pointer;list-style:none;display:flex;gap:7px;align-items:center}
+.nav-links summary::-webkit-details-marker{display:none}
+.chevron{width:6px;height:6px;border-right:1px solid;border-bottom:1px solid;transform:translateY(-2px) rotate(45deg)}
+.drop{position:absolute;top:calc(100% + 14px);left:-13px;min-width:130px;padding:7px;background:#161022;border:1px solid #fff2;border-radius:13px;box-shadow:0 10px 25px #0008}
+.drop a{display:block;padding:9px 11px;white-space:nowrap;border-radius:7px}
+.drop a:hover{background:#fff1}
+.glass{position:relative;overflow:hidden;background:rgba(255,255,255,.01);background-blend-mode:luminosity;backdrop-filter:blur(4px);border:0;box-shadow:inset 0 1px 1px #ffffff1a}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.4px;background:linear-gradient(180deg,#ffffff73,#ffffff26 20%,#fff0 40%,#fff0 60%,#ffffff26 80%,#ffffff73);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:13px;border-radius:999px;font-size:14px;font-weight:600;transition:background .2s,transform .2s}
+.button:hover{background:#ffffff19;transform:translateY(-2px)}
+.nav-action{justify-self:end;padding:9px 16px;white-space:nowrap}
+.hero-body{flex:1;display:grid;place-items:center;text-align:center;padding:70px 24px 58px}
+h1{margin:0;font-family:"General Sans","Microsoft YaHei UI","PingFang SC",sans-serif;font-size:clamp(32px,10.25vw,220px);font-weight:400;line-height:1.02;letter-spacing:-.024em;white-space:nowrap}
+.accent{background:linear-gradient(to left,#6366f1,#a855f7,#fcd34d);background-clip:text;color:transparent}
+.subtitle{color:hsl(var(--sub)/.8);font-size:clamp(15px,1.5vw,18px);line-height:1.78;max-width:28rem;margin:18px auto 0}
+.cta{padding:22px 29px;margin-top:25px}
+.marquee-row{width:min(1024px,100%);margin:0 auto;display:flex;align-items:center;gap:48px;padding:0 24px 40px}
+.marquee-label{margin:0;flex:none;color:hsl(var(--foreground)/.5);font-size:14px;line-height:1.5}
+.marquee{overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent)}
+.track{display:flex;width:max-content;animation:marquee 20s linear infinite}
+.track:hover{animation-play-state:paused}
+.mark-group{display:flex;align-items:center;gap:64px;padding-right:64px}
+.mark{display:inline-flex;align-items:center;gap:9px;font-weight:600;white-space:nowrap}
+.mark i{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;font-size:12px;font-style:normal}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.workspace{display:none;min-height:100svh;padding:clamp(26px,7vw,90px)}
 .workspace:target{display:block}
-.scene:has(.workspace:target) :is(canvas,.orbit,.title){display:none}
-.workspace a{color:inherit;text-underline-offset:5px}
-.workspace h2{margin-top:15vh;font-size:clamp(26px,5vw,62px)}
-.title span{display:inline-block;opacity:0}
-@media(max-width:540px){.title{top:66%}}
+body:has(.workspace:target) .hero{display:none}
+.workspace h2{font-size:clamp(32px,6vw,76px);font-weight:400;margin:15vh 0 18px}
+.workspace p{color:hsl(var(--sub))}
+@media(max-width:720px){.navbar{grid-template-columns:1fr 1fr;padding:16px 20px}.navbar::after{left:20px;right:20px}.nav-links{display:none}.hero-body{padding:58px 12px}.marquee-row{gap:17px;padding:0 15px 26px}.marquee-label{font-size:12px}.mark-group{gap:36px;padding-right:36px}.haze{height:350px}}
 </style>
 </head>
 <body>
-<main class="scene">
-<canvas aria-hidden="true"></canvas>
-<div class="orbit" aria-hidden="true"></div>
-<h1 class="title"><a href="#workspace" aria-label="YT·全流程工作台，进入工作台"><span aria-hidden="true">Y</span><span aria-hidden="true">T</span><span aria-hidden="true">·</span><span aria-hidden="true">全</span><span aria-hidden="true">流</span><span aria-hidden="true">程</span><span aria-hidden="true">工</span><span aria-hidden="true">作</span><span aria-hidden="true">台</span></a></h1>
+<main>
+<section class="hero" aria-labelledby="hero-title">
+<video class="background" src="hero-background.mp4" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+<div class="haze" aria-hidden="true"></div>
+<header class="navbar">
+<a class="brand" href="#" aria-label="YT 起始页"><span class="brand-mark" aria-hidden="true">✦</span>YT</a>
+<nav class="nav-links" aria-label="工作台导航">
+<details><summary>功能 <i class="chevron" aria-hidden="true"></i></summary><div class="drop"><a href="#workspace" data-module="剧本与分镜">剧本与分镜</a><a href="#workspace" data-module="角色与场景">角色与场景</a></div></details>
+<a href="#workspace" data-module="制作流程">制作流程</a>
+<a href="#workspace" data-module="项目管理">项目管理</a>
+<details><summary>使用指南 <i class="chevron" aria-hidden="true"></i></summary><div class="drop"><a href="#workspace" data-module="快速开始">快速开始</a></div></details>
+</nav>
+<a class="button glass nav-action" href="#workspace">打开工作台</a>
+</header>
+<div class="hero-body">
+<div>
+<h1 id="hero-title">YT·<span class="accent">漫剧</span>工作台</h1>
+<p class="subtitle">在同一个工作台完成剧本、分镜、资产与成片制作。</p>
+<a class="button glass cta" href="#workspace">进入工作台 <span aria-hidden="true">↗</span></a>
+</div>
+</div>
+<div class="marquee-row">
+<p class="marquee-label">漫剧制作<br>全流程</p>
+<div class="marquee" aria-label="剧本、分镜、角色、场景、镜头、成片">
+<div class="track" aria-hidden="true">
+<div class="mark-group"><span class="mark"><i class="glass">剧</i>剧本创作</span><span class="mark"><i class="glass">分</i>分镜设计</span><span class="mark"><i class="glass">角</i>角色资产</span><span class="mark"><i class="glass">场</i>场景资产</span><span class="mark"><i class="glass">镜</i>镜头制作</span><span class="mark"><i class="glass">片</i>成片剪辑</span></div>
+<div class="mark-group"><span class="mark"><i class="glass">剧</i>剧本创作</span><span class="mark"><i class="glass">分</i>分镜设计</span><span class="mark"><i class="glass">角</i>角色资产</span><span class="mark"><i class="glass">场</i>场景资产</span><span class="mark"><i class="glass">镜</i>镜头制作</span><span class="mark"><i class="glass">片</i>成片剪辑</span></div>
+</div>
+</div>
+</div>
+</section>
 <section class="workspace" id="workspace" tabindex="-1" aria-labelledby="workspace-title">
-<a href="#">← 返回起始页</a>
-<h2 id="workspace-title">YT·全流程工作台</h2>
+<a href="#" class="button glass nav-action">← 返回起始页</a>
+<h2 id="workspace-title">YT·漫剧工作台</h2>
+<p>制作模块将在后续版本开放。</p>
 </section>
 </main>
 <script>
-(() => {
-  const canvas = document.querySelector("canvas");
-  const ctx = canvas.getContext("2d");
-  const start = performance.now();
-  const orbit = document.querySelector(".orbit");
-  const title = document.querySelector(".title a");
-  const letters = [...title.children];
-  let seed = 991;
-  let width = 0, height = 0, frame = 0, lastFrame = 0;
+const video = document.querySelector(".background");
+const heading = document.querySelector("#workspace-title");
+let replayTimer;
 
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+function updateVideoOpacity() {
+  if (Number.isFinite(video.duration) && !video.ended) {
+    const fromStart = video.currentTime / .5;
+    const toEnd = (video.duration - video.currentTime) / .5;
+    video.style.opacity = Math.max(0, Math.min(1, fromStart, toEnd));
   }
+  requestAnimationFrame(updateVideoOpacity);
+}
 
-  const stars = Array.from({length: 780}, () => ({
-    x: random(), y: random(), radius: .23 + random() ** 4 * 1.2, alpha: .10 + random() ** 3 * .55
-  }));
+function playBackground() {
+  if (!document.hidden && location.hash !== "#workspace") {
+    video.play().catch(() => {});
+  }
+}
 
-  const craters = Array.from({length: 25}, () => {
-    const z = random() * 2 - 1;
-    const angle = random() * Math.PI * 2;
-    const side = Math.sqrt(1-z*z);
-    return {x: side*Math.cos(angle), y: side*Math.sin(angle), z,
-      size: .025 + random() ** 2 * .23, depth: .08 + random() * .21};
+video.addEventListener("ended", () => {
+  video.style.opacity = 0;
+  replayTimer = setTimeout(() => {
+    video.currentTime = 0;
+    playBackground();
+  }, 100);
+});
+
+function syncPlayback() {
+  clearTimeout(replayTimer);
+  if (document.hidden || location.hash === "#workspace") video.pause();
+  else playBackground();
+}
+
+document.querySelectorAll('a[href="#workspace"]').forEach(link => {
+  link.addEventListener("click", () => {
+    heading.textContent = link.dataset.module || "YT·漫剧工作台";
+    link.closest("details")?.removeAttribute("open");
   });
-
-  const rings = 56, segments = 100;
-  const mesh = Array.from({length: rings+1}, (_, row) =>
-    Array.from({length: segments}, (_, column) => {
-      const latitude = Math.PI * row / rings;
-      const longitude = 2 * Math.PI * column / segments + (row % 2) * Math.PI / segments;
-      const x = Math.sin(latitude)*Math.cos(longitude), y = Math.cos(latitude), z = Math.sin(latitude)*Math.sin(longitude);
-      let radius = 1 + .10*Math.sin(6*x+2*z)*Math.cos(5*y-2*z)
-        + .065*Math.sin(17*x-8*y)*Math.sin(13*z+5*y)
-        + .022*Math.sin(56*x+39*y)*Math.sin(51*z-22*y);
-      for (const crater of craters) {
-        const distance = (1 - x*crater.x - y*crater.y - z*crater.z) / crater.size;
-        radius += crater.depth * (.24*Math.exp(-((distance-.72)**2)*13) - Math.exp(-distance*4.8));
-      }
-      return [x*radius, y*radius*.96, z*radius*.92];
-    })
-  ).flat();
-
-  const facets = [];
-  for (let row = 0; row < rings; row++) {
-    for (let col = 0; col < segments; col++) {
-      const a = row*segments+col, b = row*segments+(col+1)%segments;
-      facets.push([a,b,a+segments,.79+random()*.34], [b,b+segments,a+segments,.79+random()*.34]);
-    }
-  }
-  const colors = Array.from({length:256}, (_, light) =>
-    "rgb(" + light + "," + Math.round(light*.978) + "," + Math.round(light*.955) + ")"
-  );
-
-  function draw(time) {
-    const elapsed = Math.max(0, (time-start)/1000);
-    const progress = Math.min(1, elapsed/2.65);
-    const approach = progress*progress*(3-2*progress);
-    orbit.style.opacity = Math.min(1, Math.max(0, (elapsed-1.05)/1.3));
-    if (elapsed >= 3.6 && elapsed < 4.95) {
-      title.style.visibility = "visible";
-      letters.forEach((letter, index) => {
-        const reveal = Math.min(1, Math.max(0, (elapsed-3.6-index*.085)/.62));
-        const eased = 1-(1-reveal)**3;
-        letter.style.opacity = eased;
-        letter.style.transform = "translateY("+(.44*(1-eased))+"em) scaleY("+(.7+.3*eased)+")";
-      });
-    } else if (elapsed >= 4.95 && title.dataset.revealed !== "true") {
-      title.style.visibility = "visible";
-      letters.forEach(letter => {
-        letter.style.opacity = "1";
-        letter.style.transform = "none";
-      });
-      title.dataset.revealed = "true";
-    }
-    ctx.clearRect(0,0,width,height);
-    for (const star of stars) {
-      ctx.fillStyle = "rgba(234,230,225,"+star.alpha+")";
-      ctx.fillRect((star.x*width + elapsed*.65)%width,(star.y*height + approach*12)%height,star.radius,star.radius);
-    }
-    const scale = Math.min(width*.22,height*.215) * (1.48-.48*approach);
-    const cx = width*.5;
-    const cy = height*(.46+.92*(1-approach)) + Math.sin(elapsed*.8)*height*.008;
-    const yaw = .43 + approach*1.8 + Math.max(0, elapsed-2.65)*.43, pitch = .38+Math.sin(elapsed*.63)*.19, roll = -.23+Math.sin(elapsed*.58)*.26;
-    const sy = Math.sin(yaw), cyaw = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-    const sr = Math.sin(roll), cr = Math.cos(roll);
-    const points = mesh.map(([x,y,z]) => {
-      const xx = x*cyaw+z*sy, zz = z*cyaw-x*sy;
-      const yy = y*cp-zz*sp, depth = y*sp+zz*cp;
-      return [xx*cr-yy*sr, xx*sr+yy*cr, depth];
-    });
-    const visible = [];
-    for (const [ia,ib,ic,grain] of facets) {
-      const a = points[ia], b = points[ib], c = points[ic];
-      const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2];
-      const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
-      const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
-      if (nz <= 0.0000001) continue;
-      const length = Math.hypot(nx,ny,nz);
-      const key = Math.max(0,(-.57*nx+.80*ny+(.43-.74*approach)*nz)/length);
-      const rim = Math.max(0,(.80*nx-.54*ny-.32*nz)/length);
-      const light = Math.min(250,Math.round(8+grain*(207*key**1.35+71*rim**2)));
-      visible.push([a,b,c,light,a[2]+b[2]+c[2]]);
-    }
-    visible.sort((a,b) => a[4]-b[4]);
-    ctx.lineWidth = .65;
-    for (const [a,b,c,light] of visible) {
-      ctx.beginPath();
-      ctx.moveTo(cx+a[0]*scale,cy-a[1]*scale);
-      ctx.lineTo(cx+b[0]*scale,cy-b[1]*scale);
-      ctx.lineTo(cx+c[0]*scale,cy-c[1]*scale);
-      ctx.closePath();
-      ctx.fillStyle = ctx.strokeStyle = colors[light];
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
-
-  function animate(time) {
-    if (time-lastFrame >= 1000/28) {
-      draw(time);
-      lastFrame = time;
-    }
-    frame = requestAnimationFrame(animate);
-  }
-
-  function refresh() {
-    cancelAnimationFrame(frame);
-    if (location.hash === "#workspace") return;
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    const ratio = Math.min(devicePixelRatio || 1, 1.75);
-    canvas.width = Math.round(width*ratio);
-    canvas.height = Math.round(height*ratio);
-    ctx.setTransform(ratio,0,0,ratio,0,0);
-    draw(performance.now());
-    frame = requestAnimationFrame(animate);
-  }
-
-  addEventListener("resize",refresh);
-  addEventListener("hashchange",refresh);
-  refresh();
-})();
+});
+addEventListener("hashchange", syncPlayback);
+document.addEventListener("visibilitychange", syncPlayback);
+requestAnimationFrame(updateVideoOpacity);
+syncPlayback();
 </script>
 </body>
 </html>

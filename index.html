@@ -88,7 +88,13 @@ body:has(.workspace-view:target) .hero{display:none}
 @media(max-width:335px){.flow-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.flow-card,.flow-arrow{transition:none}}
 @media(max-width:720px){.navbar{grid-template-columns:1fr 1fr;padding:16px 20px}.navbar::after{left:20px;right:20px}.nav-links{display:none}.hero-body{padding:58px 12px}.marquee-row{gap:17px;padding:0 15px 26px}.marquee-label{font-size:12px}.mark-group{gap:36px;padding-right:36px}.haze{height:350px}}
-.script-desk{width:min(1030px,100%);margin:0 auto}
+.script-workspace{display:grid;grid-template-columns:clamp(105px,12vw,168px) minmax(0,1fr);align-items:start;gap:18px}
+.script-episodes{min-height:max(250px,calc(100svh - 248px));padding:14px 12px;border:1px solid #e1ceff29;border-radius:12px;background:linear-gradient(155deg,#e6d3ff0e,#ffffff04);box-shadow:inset 0 1px #ffffff12}
+.script-episodes h3{margin:0 0 12px;color:#e8dcf8;font-size:14px;font-weight:600}
+.script-episodes p{margin:0;color:#b9aaca;font-size:12px;line-height:1.5}
+.script-workspace .script-desk{width:100%;min-width:0}
+@media(max-width:560px){.script-workspace{grid-template-columns:76px minmax(0,1fr);gap:8px}.script-episodes{padding:10px 7px}}
+.script-desk{max-width:1030px;margin:0 auto}
 .studio-main:has(#script:target){padding:24px clamp(16px,2vw,30px) 36px}
 .script-header{display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-bottom:23px}
 .script-header .studio-title{margin:0;font-size:clamp(29px,4vw,44px);letter-spacing:.02em}
@@ -191,6 +197,11 @@ body:has(.workspace-view:target) .hero{display:none}
 <button class="script-button primary" type="submit" form="script-editor" disabled>保存剧本</button>
 </div>
 </header>
+<div class="script-workspace">
+<aside class="script-episodes" aria-labelledby="script-episodes-title">
+<h3 id="script-episodes-title">分集</h3>
+<p>暂无分集</p>
+</aside>
 <div class="script-desk">
 <form class="script-editor" id="script-editor" hidden>
 <div class="script-document">
@@ -201,6 +212,7 @@ body:has(.workspace-view:target) .hero{display:none}
 </div>
 </form>
 <p class="script-status" id="script-status" role="status"></p>
+</div>
 </div>
 </section>
 <section class="workspace-view" id="storyboard" tabindex="-1" aria-labelledby="storyboard-title">

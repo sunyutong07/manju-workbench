@@ -58,7 +58,7 @@ h1{margin:0;display:flex;justify-content:center;align-items:baseline;white-space
 .workspace-view:target{display:block}
 body:has(.workspace-view:target) .hero{display:none}
 .workspace-view:focus{outline:none}
-.studio-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;padding:13px clamp(15px,3vw,44px);border-bottom:1px solid #e3d6ff1b;background:#110c1b70;backdrop-filter:blur(16px)}
+.studio-bar{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;padding:13px clamp(15px,3vw,44px);border-bottom:1px solid #e3d6ff1b;background:#110c1b70;backdrop-filter:blur(16px)}
 .studio-bar .brand{font-size:16px;font-weight:600;letter-spacing:0}
 .studio-bar .brand-mark{flex:none}
 .studio-back{min-height:36px;padding:8px 15px;white-space:nowrap}
@@ -95,7 +95,7 @@ body:has(.workspace-view:target) .hero{display:none}
 .script-workspace .script-desk{width:100%;min-width:0}
 @media(max-width:560px){.script-workspace{grid-template-columns:76px minmax(0,1fr);gap:8px}.script-episodes{padding:10px 7px}}
 .script-desk{max-width:1030px;margin:0 auto}
-.script-header{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-bottom:23px}
+.script-header{display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-bottom:23px}
 .script-header .studio-title{margin:0}
 .script-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .script-library{position:relative;z-index:2}
@@ -179,7 +179,9 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-channel-action{padding:5px 8px;min-height:29px;font-size:12px}
 .api-channel-action:last-child:hover{color:#ffd5df;border-color:#e8a2b877}
 #api-cancel-channel-edit[hidden]{display:none}
-.script-skills{position:absolute;top:0;right:0;z-index:3}
+.studio-bar-actions{display:flex;align-items:center;gap:8px}
+.script-skills{display:none}
+.studio-shell:has(#script:target) .script-skills{display:block}
 .script-skills .script-library-popup{left:auto;right:0}
 </style>
 </head>
@@ -218,7 +220,13 @@ body:has(.workspace-view:target) .hero{display:none}
 <div class="studio-shell">
 <header class="studio-bar">
 <a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a>
+<div class="studio-bar-actions">
+<details class="script-library script-skills">
+<summary class="script-button">内置 Skill <i class="chevron" aria-hidden="true"></i></summary>
+<div class="script-library-popup"><p class="script-empty">暂无内置 Skill</p></div>
+</details>
 <a class="button glass studio-back" href="#"><span aria-hidden="true">←</span> 返回起始页</a>
+</div>
 </header>
 <div class="studio-layout">
 <aside class="studio-sidebar">
@@ -244,10 +252,6 @@ body:has(.workspace-view:target) .hero{display:none}
 <section class="workspace-view" id="script" tabindex="-1" aria-labelledby="script-title">
 <header class="script-header">
 <h2 class="studio-title" id="script-title">剧本</h2>
-<details class="script-library script-skills">
-<summary class="script-button">内置 Skill <i class="chevron" aria-hidden="true"></i></summary>
-<div class="script-library-popup"><p class="script-empty">暂无内置 Skill</p></div>
-</details>
 <div class="script-actions">
 <details class="script-library" id="script-library">
 <summary class="script-button">剧本库 <i class="chevron" aria-hidden="true"></i></summary>

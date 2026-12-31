@@ -153,6 +153,15 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-model-message[data-error="true"]{color:#ffb7cb}
 @media(max-width:820px){.api-panel{grid-template-columns:minmax(0,1fr)}.api-model-picker{height:320px}}
 @media(max-width:650px){.api-fields{grid-template-columns:minmax(0,1fr)}}
+.api-panel{grid-template-columns:minmax(0,626px) minmax(175px,230px) minmax(205px,1fr)}
+.api-saved-picker{grid-column:3}
+.api-saved-model{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 1px}
+.api-saved-model strong,.api-saved-model small{display:block;overflow-wrap:anywhere}
+.api-saved-model strong{color:#eee8fa;font-size:13px;font-weight:600}
+.api-saved-model small{margin-top:3px;color:#c8b9d9;font-size:11px}
+.api-saved-model select{min-width:0;max-width:100%;padding:5px 6px;border:1px solid #e2cdff2a;border-radius:7px;background:#100b1d;color:#f5effc;font:inherit;font-size:12px}
+@media(max-width:1000px){.api-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.api-config{grid-column:1/-1}.api-saved-picker{grid-column:2}}
+@media(max-width:650px){.api-panel{grid-template-columns:minmax(0,1fr)}.api-saved-picker{grid-column:1}.api-model-picker{height:320px}}
 </style>
 </head>
 <body>
@@ -324,6 +333,11 @@ body:has(.workspace-view:target) .hero{display:none}
 <ul id="api-models" class="api-models" aria-label="可用模型列表"></ul>
 <p id="api-model-message" class="api-model-message" role="status"></p>
 <button class="script-button primary" id="api-save-models" type="button">保存所选模型</button>
+</aside>
+<aside class="api-model-picker api-saved-picker" aria-labelledby="api-saved-title">
+<h3 id="api-saved-title">已保存的模型</h3>
+<ul class="api-models" id="api-saved-list" aria-label="已保存的模型列表"></ul>
+<p class="api-model-message" id="api-saved-message" role="status"></p>
 </aside>
 </form>
 </section>
@@ -600,6 +614,10 @@ syncPlayback();
   const picker = document.getElementById("api-model-picker");
   const modelMessage = document.getElementById("api-model-message");
   const saveModels = document.getElementById("api-save-models");
+  const savedList = document.getElementById("api-saved-list");
+  const savedMessage = document.getElementById("api-saved-message");
+  const modelStoragePrefix = "yt-workbench:api-models:v1:";
+  const modelTypes = {text: "文本", video: "视频", image: "图片"};
   const actions = [...form.querySelectorAll('button[type="submit"]')];
   let selectionKey = null;
   const protocols = {
@@ -653,14 +671,87 @@ syncPlayback();
     showModelMessage("");
   }
 
+  function readSavedModels(key) {
+    const records = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(records)) return [];
+    return records.flatMap(record => {
+      if (typeof record === "string") return [{id: record, type: ""}];
+      if (typeof record?.id !== "string") return [];
+      const type = Object.hasOwn(modelTypes, record.type) ? record.type : "";
+      return [{id: record.id, type}];
+    });
+  }
+
+  function saveModelType(key, id, type, select, previousType) {
+    try {
+      const records = readSavedModels(key);
+      const match = records.find(record => record.id === id);
+      if (!match) {
+        renderSavedModels();
+        savedMessage.textContent = "该模型已从保存列表移除";
+        return;
+      }
+      match.type = type;
+      localStorage.setItem(key, JSON.stringify(records));
+      savedMessage.dataset.error = "false";
+      savedMessage.textContent = "类型已保存";
+      select.dataset.savedType = type;
+    } catch {
+      select.value = previousType;
+      savedMessage.dataset.error = "true";
+      savedMessage.textContent = "模型类型保存失败";
+    }
+  }
+
+  function renderSavedModels() {
+    savedList.replaceChildren();
+    savedMessage.textContent = "";
+    savedMessage.dataset.error = "false";
+    try {
+      const keys = Object.keys(localStorage).filter(key => key.startsWith(modelStoragePrefix));
+      for (const key of keys) {
+        const [, channelName, origin] = JSON.parse(key.slice(modelStoragePrefix.length));
+        const label = channelName || origin || "未命名渠道";
+        for (const {id, type} of readSavedModels(key)) {
+          const row = document.createElement("li");
+          row.className = "api-saved-model";
+          const identity = document.createElement("div");
+          const name = document.createElement("strong");
+          const source = document.createElement("small");
+          name.textContent = id;
+          source.textContent = label;
+          identity.append(name, source);
+          const select = document.createElement("select");
+          select.setAttribute("aria-label", label + " " + id + " 的模型类型");
+          select.append(new Option("选择类型", "", false, false));
+          select.options[0].disabled = true;
+          for (const [value, caption] of Object.entries(modelTypes)) select.append(new Option(caption, value));
+          select.value = type;
+          select.dataset.savedType = type;
+          select.addEventListener("change", () => saveModelType(key, id, select.value, select, select.dataset.savedType));
+          row.append(identity, select);
+          savedList.append(row);
+        }
+      }
+      if (!savedList.children.length) savedMessage.textContent = "暂无已保存的模型";
+    } catch {
+      savedMessage.dataset.error = "true";
+      savedMessage.textContent = "无法读取已保存的模型";
+    }
+  }
+
+  renderSavedModels();
+  addEventListener("storage", event => {
+    if (event.key === null || event.key.startsWith(modelStoragePrefix)) renderSavedModels();
+  });
+
   function renderModels(ids, endpoint) {
-    selectionKey = "yt-workbench:api-models:v1:" + JSON.stringify([
+    selectionKey = modelStoragePrefix + JSON.stringify([
       protocol.value, channel.value.trim(), endpoint.origin, endpoint.pathname
     ]);
     let saved = new Set();
     try {
-      const previous = JSON.parse(localStorage.getItem(selectionKey) ?? "[]");
-      if (Array.isArray(previous)) saved = new Set(previous);
+      saved = new Set(readSavedModels(selectionKey).map(model => model.id));
     } catch {
       showModelMessage("无法读取此前保存的模型", true);
     }
@@ -687,7 +778,10 @@ syncPlayback();
     if (!selectionKey) return;
     const selected = [...models.querySelectorAll("input:checked")].map(input => input.value);
     try {
-      localStorage.setItem(selectionKey, JSON.stringify(selected));
+      const previous = new Map(readSavedModels(selectionKey).map(model => [model.id, model.type]));
+      const records = selected.map(id => ({id, type: previous.get(id) ?? ""}));
+      localStorage.setItem(selectionKey, JSON.stringify(records));
+      renderSavedModels();
       showModelMessage("已保存 " + selected.length + " 个模型");
     } catch {
       showModelMessage("无法保存模型选择", true);

@@ -169,6 +169,10 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-channel-item:hover{background:#e0c9ff10}
 .api-channel-item strong{font-size:13px;font-weight:600}
 .api-channel-item small{color:#c8b9d9;font-size:11px}
+.api-channel-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px}
+.api-channel-action{padding:5px 8px;min-height:29px;font-size:12px}
+.api-channel-action:last-child:hover{color:#ffd5df;border-color:#e8a2b877}
+#api-cancel-channel-edit[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -333,6 +337,7 @@ body:has(.workspace-view:target) .hero{display:none}
 <button class="script-button" type="submit" value="test">测试连接</button>
 <button class="script-button primary" type="submit" value="pull">拉取模型</button>
 <button class="script-button" id="api-save-channel" type="button">保存渠道</button>
+<button class="script-button" id="api-cancel-channel-edit" type="button" hidden>取消编辑</button>
 </div>
 <p id="api-result" class="api-result" role="status"></p>
 <aside class="api-channel-library" aria-labelledby="api-channels-title">
@@ -652,6 +657,7 @@ syncPlayback();
   const savedList = document.getElementById("api-saved-list");
   const savedMessage = document.getElementById("api-saved-message");
   const saveChannel = document.getElementById("api-save-channel");
+  const cancelChannelEdit = document.getElementById("api-cancel-channel-edit");
   const channelList = document.getElementById("api-channels");
   const channelMessage = document.getElementById("api-channel-message");
   const channelStoragePrefix = "yt-workbench:api-channels:v1:";
@@ -660,6 +666,7 @@ syncPlayback();
   const apiDraftKey = "yt-workbench:api-draft:v1";
   const actions = [...form.querySelectorAll('button[type="submit"]')];
   let selectionKey = null;
+  let editingChannelId = null;
   const protocols = {
     openai: {
       label: "OpenAI 兼容", example: "https://api.openai.com/v1", version: "v1",
@@ -704,6 +711,7 @@ syncPlayback();
         protocol: protocol.value,
         url: urlInput.value,
         key: keyInput.value,
+        editingChannelId,
         choices: picker.hidden ? null : [...models.querySelectorAll("input")].map(input => ({
           id: input.value, checked: input.checked
         })),
@@ -727,6 +735,7 @@ syncPlayback();
       urlInput.placeholder = protocols[draft.protocol].example;
       urlInput.value = draft.url ?? "";
       keyInput.value = draft.key ?? "";
+      if (typeof draft.editingChannelId === "string" && savedChannels().has(draft.editingChannelId)) setChannelEdit(draft.editingChannelId);
       showResult(draft.result ?? "", draft.error === true, draft.success === true);
       if (Array.isArray(draft.choices)) {
         const endpoint = modelEndpoint(urlInput.value.trim(), protocols[draft.protocol].version);
@@ -757,10 +766,76 @@ syncPlayback();
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith(channelStoragePrefix)) {
         const record = JSON.parse(localStorage.getItem(key));
-        if (record && Object.hasOwn(protocols, record.type)) saved.set(key.slice(channelStoragePrefix.length), record);
+        const id = key.slice(channelStoragePrefix.length);
+        if (record?.deleted) saved.delete(id);
+        else if (record && Object.hasOwn(protocols, record.type)) saved.set(id, record);
       }
     }
     return saved;
+  }
+
+  function setChannelEdit(id = null) {
+    editingChannelId = id;
+    saveChannel.textContent = id === null ? "保存渠道" : "保存修改";
+    cancelChannelEdit.hidden = id === null;
+  }
+
+  function openChannel(id, record, edit = false) {
+    if (fields.disabled) return;
+    let key = record.key || "";
+    if (!key && keyInput.value) {
+      try {
+        const endpoint = modelEndpoint(urlInput.value.trim(), protocols[protocol.value].version);
+        if (channelIdentity(endpoint) === id) key = keyInput.value;
+      } catch {
+        // The current form does not identify this saved channel.
+      }
+    }
+    setChannelEdit(edit ? id : null);
+    protocol.value = record.type;
+    urlInput.placeholder = protocols[record.type].example;
+    urlInput.value = record.url;
+    channel.value = record.name;
+    keyInput.value = key;
+    clearModels();
+    showResult("");
+    showChannelMessage(edit ? "正在编辑渠道" : key ? "已载入渠道和密钥" :
+      "此渠道还没有保存密钥，请填写后点击保存渠道");
+    if (edit) channel.focus();
+    preserveApiDraft();
+  }
+
+  function deleteChannel(id, label) {
+    if (fields.disabled || !confirm("删除渠道「" + label + "」？已保存的模型会继续保留。")) return;
+    try {
+      localStorage.setItem(channelStoragePrefix + id, JSON.stringify({deleted: true}));
+      if (editingChannelId === id) setChannelEdit();
+      try {
+        const endpoint = modelEndpoint(urlInput.value.trim(), protocols[protocol.value].version);
+        if (channelIdentity(endpoint) === id) {
+          keyInput.value = "";
+          clearModels();
+          showResult("");
+        }
+      } catch {
+        // The current form does not refer to the removed channel.
+      }
+      preserveApiDraft();
+      renderChannels();
+      showChannelMessage("渠道已删除");
+    } catch {
+      showChannelMessage("无法删除渠道", true);
+    }
+  }
+
+  function channelAction(text, label, handler) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "script-button api-channel-action";
+    button.textContent = text;
+    button.setAttribute("aria-label", text + "渠道 " + label);
+    button.addEventListener("click", handler);
+    return button;
   }
 
   function renderChannels() {
@@ -768,6 +843,7 @@ syncPlayback();
     try {
       for (const [id, record] of savedChannels()) {
         const row = document.createElement("li");
+        row.className = "api-channel-row";
         const button = document.createElement("button");
         button.type = "button";
         button.className = "api-channel-item";
@@ -776,28 +852,12 @@ syncPlayback();
         label.textContent = record.name || new URL(record.url).host;
         details.textContent = protocols[record.type].label + " · " + record.url;
         button.append(label, details);
-        button.addEventListener("click", () => {
-          if (fields.disabled) return;
-          let key = record.key || "";
-          if (!key && keyInput.value) {
-            try {
-              const currentEndpoint = modelEndpoint(urlInput.value.trim(), protocols[protocol.value].version);
-              if (channelIdentity(currentEndpoint) === id) key = keyInput.value;
-            } catch {
-              // The current form does not identify this saved channel.
-            }
-          }
-          protocol.value = record.type;
-          urlInput.placeholder = protocols[record.type].example;
-          urlInput.value = record.url;
-          channel.value = record.name;
-          keyInput.value = key;
-          clearModels();
-          showResult("");
-          showChannelMessage(key ? "已载入渠道和密钥" : "此渠道还没有保存密钥，请填写后点击保存渠道");
-          preserveApiDraft();
-        });
-        row.append(button);
+        button.addEventListener("click", () => openChannel(id, record));
+        row.append(
+          button,
+          channelAction("编辑", label.textContent, () => openChannel(id, record, true)),
+          channelAction("删除", label.textContent, () => deleteChannel(id, label.textContent))
+        );
         channelList.append(row);
       }
       showChannelMessage(channelList.children.length ? "" : "暂无已保存的渠道");
@@ -818,6 +878,48 @@ syncPlayback();
     }));
   }
 
+  function saveChannelChanges(id) {
+    const previousId = editingChannelId;
+    if (!previousId || previousId === id) {
+      persistChannel(id);
+      return;
+    }
+    if (savedChannels().has(id) || readSavedModels(modelStoragePrefix + id).length) {
+      throw new Error("已有同名且同地址的渠道或模型记录，请调整渠道名称。");
+    }
+
+    const previousChannel = channelStoragePrefix + previousId;
+    const nextChannel = channelStoragePrefix + id;
+    const previousModels = modelStoragePrefix + previousId;
+    const nextModels = modelStoragePrefix + id;
+    const snapshots = [previousChannel, nextChannel, previousModels, nextModels]
+      .map(key => [key, localStorage.getItem(key)]);
+    try {
+      persistChannel(id);
+      const records = localStorage.getItem(previousModels);
+      if (records !== null) {
+        localStorage.setItem(nextModels, records);
+        localStorage.removeItem(previousModels);
+      }
+      localStorage.removeItem(previousChannel);
+    } catch (error) {
+      for (const [key, value] of snapshots) {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      }
+      throw error;
+    }
+  }
+
+  cancelChannelEdit.addEventListener("click", () => {
+    const record = savedChannels().get(editingChannelId);
+    if (record) openChannel(editingChannelId, record);
+    else {
+      setChannelEdit();
+      preserveApiDraft();
+    }
+  });
+
   saveChannel.addEventListener("click", () => {
     if (!urlInput.reportValidity() || fields.disabled) return;
     let endpoint;
@@ -828,11 +930,14 @@ syncPlayback();
       return;
     }
     try {
-      persistChannel(channelIdentity(endpoint));
+      saveChannelChanges(channelIdentity(endpoint));
+      setChannelEdit();
+      preserveApiDraft();
+      renderSavedModels();
       renderChannels();
       showChannelMessage("渠道已保存");
-    } catch {
-      showChannelMessage("无法保存渠道", true);
+    } catch (error) {
+      showChannelMessage(error.name === "Error" ? error.message : "无法保存渠道", true);
     }
   });
 
@@ -953,7 +1058,7 @@ syncPlayback();
       models.append(item);
     }
     picker.hidden = false;
-    saveModels.disabled = ids.size === 0;
+    saveModels.disabled = ids.size === 0 || editingChannelId !== null;
     if (!ids.size) showModelMessage("当前渠道未返回模型");
   }
 

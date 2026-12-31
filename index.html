@@ -162,6 +162,13 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-saved-model select{min-width:0;max-width:100%;padding:5px 6px;border:1px solid #e2cdff2a;border-radius:7px;background:#100b1d;color:#f5effc;font:inherit;font-size:12px}
 @media(max-width:1000px){.api-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.api-config{grid-column:1/-1}.api-saved-picker{grid-column:2}}
 @media(max-width:650px){.api-panel{grid-template-columns:minmax(0,1fr)}.api-saved-picker{grid-column:1}.api-model-picker{height:320px}}
+.api-channel-library{display:flex;flex-direction:column;min-height:185px;max-height:calc(100svh - 455px);margin-top:12px;padding:13px;border:1px solid #e2cdff2a;border-radius:12px;background:#100b1d80}
+.api-channel-library h3{margin:0 0 10px;color:#eee8fa;font-size:14px;font-weight:600}
+.api-channel-library .api-model-message{margin-bottom:0}
+.api-channel-item{display:grid;gap:4px;width:100%;padding:9px 4px;text-align:left;color:#e3dbea;background:transparent;border:0;cursor:pointer;overflow-wrap:anywhere}
+.api-channel-item:hover{background:#e0c9ff10}
+.api-channel-item strong{font-size:13px;font-weight:600}
+.api-channel-item small{color:#c8b9d9;font-size:11px}
 </style>
 </head>
 <body>
@@ -325,8 +332,14 @@ body:has(.workspace-view:target) .hero{display:none}
 <div class="api-actions">
 <button class="script-button" type="submit" value="test">测试连接</button>
 <button class="script-button primary" type="submit" value="pull">拉取模型</button>
+<button class="script-button" id="api-save-channel" type="button">保存渠道</button>
 </div>
 <p id="api-result" class="api-result" role="status"></p>
+<aside class="api-channel-library" aria-labelledby="api-channels-title">
+<h3 id="api-channels-title">已保存的渠道</h3>
+<ul id="api-channels" class="api-models" aria-label="已保存渠道列表"></ul>
+<p id="api-channel-message" class="api-model-message" role="status"></p>
+</aside>
 </div>
 <aside class="api-model-picker" id="api-model-picker" aria-labelledby="api-model-picker-title" hidden>
 <h3 id="api-model-picker-title">可用模型</h3>
@@ -616,26 +629,30 @@ syncPlayback();
   const saveModels = document.getElementById("api-save-models");
   const savedList = document.getElementById("api-saved-list");
   const savedMessage = document.getElementById("api-saved-message");
+  const saveChannel = document.getElementById("api-save-channel");
+  const channelList = document.getElementById("api-channels");
+  const channelMessage = document.getElementById("api-channel-message");
+  const channelStoragePrefix = "yt-workbench:api-channels:v1:";
   const modelStoragePrefix = "yt-workbench:api-models:v1:";
   const modelTypes = {text: "文本", video: "视频", image: "图片"};
   const actions = [...form.querySelectorAll('button[type="submit"]')];
   let selectionKey = null;
   const protocols = {
     openai: {
-      example: "https://api.openai.com/v1", version: "v1",
+      label: "OpenAI 兼容", example: "https://api.openai.com/v1", version: "v1",
       credentials: key => key ? {Authorization: "Bearer " + key} : {},
       items: payload => payload.data, modelId: model => model?.id,
       cursor: payload => payload.has_more ? payload.last_id : null, pageParameter: "after"
     },
     anthropic: {
-      example: "https://api.anthropic.com/v1", version: "v1",
+      label: "Anthropic", example: "https://api.anthropic.com/v1", version: "v1",
       credentials: key => ({"x-api-key": key, "anthropic-version": "2023-06-01",
         "anthropic-dangerous-direct-browser-access": "true"}),
       items: payload => payload.data, modelId: model => model?.id,
       cursor: payload => payload.has_more ? payload.last_id : null, pageParameter: "after_id"
     },
     gemini: {
-      example: "https://generativelanguage.googleapis.com/v1beta", version: "v1beta",
+      label: "Gemini", example: "https://generativelanguage.googleapis.com/v1beta", version: "v1beta",
       credentials: key => ({"x-goog-api-key": key}),
       items: payload => payload.models, modelId: model => model?.name?.replace(/^models\//, ""),
       cursor: payload => payload.nextPageToken, pageParameter: "pageToken"
@@ -652,6 +669,93 @@ syncPlayback();
     if (!path.endsWith("/models")) url.pathname = path ? path + "/models" : "/" + version + "/models";
     return url;
   }
+
+  function channelIdentity(endpoint) {
+    return JSON.stringify([protocol.value, channel.value.trim(), endpoint.origin, endpoint.pathname]);
+  }
+
+  function showChannelMessage(message, error = false) {
+    channelMessage.textContent = message;
+    channelMessage.dataset.error = String(error);
+  }
+
+  function savedChannels() {
+    const saved = new Map();
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(modelStoragePrefix)) {
+        const id = key.slice(modelStoragePrefix.length);
+        const [type, name, origin, path] = JSON.parse(id);
+        if (Object.hasOwn(protocols, type)) saved.set(id, {type, name, url: origin + path});
+      }
+    }
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(channelStoragePrefix)) {
+        const record = JSON.parse(localStorage.getItem(key));
+        if (record && Object.hasOwn(protocols, record.type)) saved.set(key.slice(channelStoragePrefix.length), record);
+      }
+    }
+    return saved.values();
+  }
+
+  function renderChannels() {
+    channelList.replaceChildren();
+    try {
+      for (const record of savedChannels()) {
+        const row = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "api-channel-item";
+        const label = document.createElement("strong");
+        const details = document.createElement("small");
+        label.textContent = record.name || new URL(record.url).host;
+        details.textContent = protocols[record.type].label + " · " + record.url;
+        button.append(label, details);
+        button.addEventListener("click", () => {
+          if (fields.disabled) return;
+          protocol.value = record.type;
+          urlInput.placeholder = protocols[record.type].example;
+          urlInput.value = record.url;
+          channel.value = record.name;
+          keyInput.value = "";
+          clearModels();
+          showResult("");
+          showChannelMessage("已载入渠道");
+        });
+        row.append(button);
+        channelList.append(row);
+      }
+      showChannelMessage(channelList.children.length ? "" : "暂无已保存的渠道");
+    } catch {
+      showChannelMessage("无法读取已保存的渠道", true);
+    }
+  }
+
+  saveChannel.addEventListener("click", () => {
+    if (!urlInput.reportValidity() || fields.disabled) return;
+    let endpoint;
+    try {
+      endpoint = modelEndpoint(urlInput.value.trim(), protocols[protocol.value].version);
+    } catch (error) {
+      showChannelMessage(error.message, true);
+      return;
+    }
+    const url = new URL(urlInput.value.trim());
+    url.search = "";
+    url.hash = "";
+    try {
+      localStorage.setItem(channelStoragePrefix + channelIdentity(endpoint), JSON.stringify({
+        type: protocol.value,
+        name: channel.value.trim(),
+        url: url.href
+      }));
+      renderChannels();
+      showChannelMessage("渠道已保存");
+    } catch {
+      showChannelMessage("无法保存渠道", true);
+    }
+  });
+
+  renderChannels();
 
   function showResult(message, error = false, success = false) {
     result.textContent = message;
@@ -743,12 +847,11 @@ syncPlayback();
   renderSavedModels();
   addEventListener("storage", event => {
     if (event.key === null || event.key.startsWith(modelStoragePrefix)) renderSavedModels();
+    if (event.key === null || event.key.startsWith(modelStoragePrefix) || event.key.startsWith(channelStoragePrefix)) renderChannels();
   });
 
   function renderModels(ids, endpoint) {
-    selectionKey = modelStoragePrefix + JSON.stringify([
-      protocol.value, channel.value.trim(), endpoint.origin, endpoint.pathname
-    ]);
+    selectionKey = modelStoragePrefix + channelIdentity(endpoint);
     let saved = new Set();
     try {
       saved = new Set(readSavedModels(selectionKey).map(model => model.id));
@@ -782,6 +885,7 @@ syncPlayback();
       const records = selected.map(id => ({id, type: previous.get(id) ?? ""}));
       localStorage.setItem(selectionKey, JSON.stringify(records));
       renderSavedModels();
+      renderChannels();
       showModelMessage("已保存 " + selected.length + " 个模型");
     } catch {
       showModelMessage("无法保存模型选择", true);

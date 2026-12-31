@@ -138,6 +138,7 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
 .api-result{min-height:1.4em;margin:13px 0 0;font-size:13px;color:#c8b9d9;line-height:1.55;overflow-wrap:anywhere}
 .api-result[data-error="true"]{color:#ffb7cb}
+.api-result[data-success="true"]::before{content:"✓" / "";display:inline-block;margin-right:7px;color:#65e3a0;font-weight:700}
 .api-models{max-height:280px;overflow:auto;margin:13px 0 0;padding:0;list-style:none;border-top:1px solid #e2cdff2a}
 .api-models li{padding:8px 2px;border-bottom:1px solid #e2cdff24;font-size:13px;overflow-wrap:anywhere}
 @media(max-width:650px){.api-fields{grid-template-columns:minmax(0,1fr)}}
@@ -612,9 +613,10 @@ syncPlayback();
     return url;
   }
 
-  function showResult(message, error = false) {
+  function showResult(message, error = false, success = false) {
     result.textContent = message;
     result.dataset.error = String(error);
+    result.dataset.success = String(success);
   }
 
   function clearModels() {
@@ -677,7 +679,10 @@ syncPlayback();
         }
         models.hidden = ids.size === 0;
         showResult(prefix + "已拉取 " + ids.size + " 个模型。");
-      } else showResult(prefix + "连接成功，模型接口返回正常。");
+      } else {
+        const channelName = channel.value.replace(/\p{P}/gu, "").trim();
+        showResult([channelName, "连接成功", "模型接口返回正常"].filter(Boolean).join(" "), false, true);
+      }
     } catch (error) {
       const message = error.name === "TimeoutError" ? "请求超时，请检查网络和接口地址。" :
         error instanceof TypeError ? "无法访问接口，请检查地址、网络和服务端的跨域（CORS）配置。" : error.message;

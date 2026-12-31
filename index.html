@@ -139,8 +139,19 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-result{min-height:1.4em;margin:13px 0 0;font-size:13px;color:#c8b9d9;line-height:1.55;overflow-wrap:anywhere}
 .api-result[data-error="true"]{color:#ffb7cb}
 .api-result[data-success="true"]::before{content:"✓" / "";display:inline-block;margin-right:7px;color:#65e3a0;font-weight:700}
-.api-models{max-height:280px;overflow:auto;margin:13px 0 0;padding:0;list-style:none;border-top:1px solid #e2cdff2a}
-.api-models li{padding:8px 2px;border-bottom:1px solid #e2cdff24;font-size:13px;overflow-wrap:anywhere}
+.api-panel{display:grid;grid-template-columns:minmax(0,626px) minmax(185px,230px);align-items:start;gap:20px}
+.api-config{min-width:0}
+.api-model-picker{display:flex;flex-direction:column;min-width:0;height:max(280px,calc(100svh - 258px));padding:13px;border:1px solid #e2cdff2a;border-radius:12px;background:#100b1d80}
+.api-model-picker[hidden]{display:none}
+.api-model-picker h3{margin:0 0 10px;color:#eee8fa;font-size:14px;font-weight:600}
+.api-models{flex:1;min-height:0;overflow:auto;margin:0;padding:0;list-style:none;border-top:1px solid #e2cdff2a}
+.api-models li{border-bottom:1px solid #e2cdff24}
+.api-model-option{display:flex;align-items:flex-start;gap:8px;padding:8px 2px;color:#e3dbea;font-size:13px;line-height:1.5;overflow-wrap:anywhere;cursor:pointer}
+.api-model-option:hover{background:#e0c9ff10}
+.api-model-option input{flex:none;accent-color:#c3a9f3;margin:3px 0 0}
+.api-model-message{min-height:1.4em;margin:9px 0;color:#c8b9d9;font-size:12px;line-height:1.45}
+.api-model-message[data-error="true"]{color:#ffb7cb}
+@media(max-width:820px){.api-panel{grid-template-columns:minmax(0,1fr)}.api-model-picker{height:320px}}
 @media(max-width:650px){.api-fields{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -295,6 +306,7 @@ body:has(.workspace-view:target) .hero{display:none}
 <section class="workspace-view" id="api" tabindex="-1" aria-labelledby="api-title">
 <h2 class="studio-title" id="api-title">API</h2>
 <form class="api-panel" id="api-form" autocomplete="off">
+<div class="api-config">
 <fieldset class="api-fields" id="api-fields" aria-label="渠道配置">
 <label class="api-field">渠道名称<input id="api-channel" type="text" maxlength="80" placeholder="例如：我的模型渠道"></label>
 <label class="api-field">协议类型<select id="api-protocol"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option><option value="gemini">Gemini</option></select></label>
@@ -306,7 +318,13 @@ body:has(.workspace-view:target) .hero{display:none}
 <button class="script-button primary" type="submit" value="pull">拉取模型</button>
 </div>
 <p id="api-result" class="api-result" role="status"></p>
-<ul id="api-models" class="api-models" aria-label="可用模型" hidden></ul>
+</div>
+<aside class="api-model-picker" id="api-model-picker" aria-labelledby="api-model-picker-title" hidden>
+<h3 id="api-model-picker-title">可用模型</h3>
+<ul id="api-models" class="api-models" aria-label="可用模型列表"></ul>
+<p id="api-model-message" class="api-model-message" role="status"></p>
+<button class="script-button primary" id="api-save-models" type="button">保存所选模型</button>
+</aside>
 </form>
 </section>
 <section class="workspace-view" id="settings" tabindex="-1" aria-labelledby="settings-title">
@@ -543,7 +561,7 @@ syncPlayback();
     }
   });
 
-  form.addEventListener("input", () => {
+  fields.addEventListener("input", () => {
     syncCloseGuard();
     showStatus(isDirty() ? "有未保存的修改" : current.id ? "已保存到本机" : "");
   });
@@ -579,7 +597,11 @@ syncPlayback();
   const channel = document.getElementById("api-channel");
   const result = document.getElementById("api-result");
   const models = document.getElementById("api-models");
-  const actions = [...form.querySelectorAll("button")];
+  const picker = document.getElementById("api-model-picker");
+  const modelMessage = document.getElementById("api-model-message");
+  const saveModels = document.getElementById("api-save-models");
+  const actions = [...form.querySelectorAll('button[type="submit"]')];
+  let selectionKey = null;
   const protocols = {
     openai: {
       example: "https://api.openai.com/v1", version: "v1",
@@ -619,10 +641,58 @@ syncPlayback();
     result.dataset.success = String(success);
   }
 
+  function showModelMessage(message, error = false) {
+    modelMessage.textContent = message;
+    modelMessage.dataset.error = String(error);
+  }
+
   function clearModels() {
     models.replaceChildren();
-    models.hidden = true;
+    picker.hidden = true;
+    selectionKey = null;
+    showModelMessage("");
   }
+
+  function renderModels(ids, endpoint) {
+    selectionKey = "yt-workbench:api-models:v1:" + JSON.stringify([
+      protocol.value, channel.value.trim(), endpoint.origin, endpoint.pathname
+    ]);
+    let saved = new Set();
+    try {
+      const previous = JSON.parse(localStorage.getItem(selectionKey) ?? "[]");
+      if (Array.isArray(previous)) saved = new Set(previous);
+    } catch {
+      showModelMessage("无法读取此前保存的模型", true);
+    }
+
+    for (const id of ids) {
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = id;
+      checkbox.checked = saved.has(id);
+      label.className = "api-model-option";
+      label.append(checkbox, document.createTextNode(id));
+      item.append(label);
+      models.append(item);
+    }
+    picker.hidden = false;
+    saveModels.disabled = ids.size === 0;
+    if (!ids.size) showModelMessage("当前渠道未返回模型");
+  }
+
+  models.addEventListener("change", () => showModelMessage(""));
+  saveModels.addEventListener("click", () => {
+    if (!selectionKey) return;
+    const selected = [...models.querySelectorAll("input:checked")].map(input => input.value);
+    try {
+      localStorage.setItem(selectionKey, JSON.stringify(selected));
+      showModelMessage("已保存 " + selected.length + " 个模型");
+    } catch {
+      showModelMessage("无法保存模型选择", true);
+    }
+  });
 
   async function fetchModels(adapter, endpoint, headers, pull) {
     const signal = AbortSignal.timeout(15000);
@@ -652,7 +722,7 @@ syncPlayback();
     urlInput.placeholder = protocols[protocol.value].example;
   });
 
-  form.addEventListener("input", () => {
+  fields.addEventListener("input", () => {
     showResult("");
     clearModels();
   });
@@ -664,7 +734,7 @@ syncPlayback();
     const adapter = protocols[protocol.value];
     fields.disabled = true;
     for (const action of actions) action.disabled = true;
-    clearModels();
+    if (pull) clearModels();
     showResult(pull ? "正在拉取模型…" : "正在测试连接…");
     try {
       const endpoint = modelEndpoint(urlInput.value.trim(), adapter.version);
@@ -672,12 +742,7 @@ syncPlayback();
       const ids = await fetchModels(adapter, endpoint, {Accept: "application/json", ...adapter.credentials(key)}, pull);
       const prefix = channel.value.trim() ? "「" + channel.value.trim() + "」" : "";
       if (pull) {
-        for (const id of ids) {
-          const item = document.createElement("li");
-          item.textContent = id;
-          models.append(item);
-        }
-        models.hidden = ids.size === 0;
+        renderModels(ids, endpoint);
         showResult(prefix + "已拉取 " + ids.size + " 个模型。");
       } else {
         const channelName = channel.value.replace(/\p{P}/gu, "").trim();

@@ -107,7 +107,9 @@ body:has(.workspace-view:target) .hero{display:none}
 .script-empty{margin:0;padding:9px 8px;color:#bfb0d0;font-size:13px;line-height:1.55}
 .script-item{display:block;width:100%;padding:8px;text-align:left;overflow-wrap:anywhere;background:transparent;color:#e1d7ed;border:1px solid transparent;border-radius:8px;cursor:pointer;font-size:13px}
 .script-item:hover,.script-item[aria-current="true"]{background:#bd9bff21;border-color:#ceb9ff38}
-.script-editor{overflow:hidden;margin:0;border:1px solid #e1ceff29;border-radius:17px;background:linear-gradient(155deg,#e6d3ff0e,#ffffff05 55%);box-shadow:inset 0 1px #ffffff14,0 16px 42px #08061148}
+.script-editor{margin:0}
+.script-editor[hidden]{display:none}
+.script-button:disabled{opacity:.5;cursor:default}
 .script-document{display:grid;gap:11px;padding:clamp(19px,4vw,49px) clamp(15px,5vw,62px) 20px}
 .script-label{font-size:12px;font-weight:600;color:#c9b7dc}
 .script-input,.script-body{display:block;width:100%;min-width:0;border:0;border-radius:3px;background:transparent;color:#f5effc;font:inherit}
@@ -186,19 +188,19 @@ body:has(.workspace-view:target) .hero{display:none}
 <button class="script-button" type="button" id="script-new">新建</button>
 <button class="script-button" type="button" id="script-import">导入文本</button>
 <input type="file" id="script-file" accept=".txt,.md,.text,text/plain,text/markdown" hidden>
-<button class="script-button primary" type="submit" form="script-editor">保存剧本</button>
+<button class="script-button primary" type="submit" form="script-editor" disabled>保存剧本</button>
 </div>
 </header>
 <div class="script-desk">
-<form class="script-editor" id="script-editor">
+<form class="script-editor" id="script-editor" hidden>
 <div class="script-document">
 <label class="script-label" for="script-name">剧本名称</label>
 <input class="script-input" id="script-name" maxlength="120" placeholder="未命名剧本" autocomplete="off">
 <label class="script-label" for="script-body">剧本正文</label>
 <textarea class="script-body" id="script-body" placeholder="在此编写或粘贴剧本正文。"></textarea>
 </div>
-<p class="script-status" id="script-status" role="status"></p>
 </form>
+<p class="script-status" id="script-status" role="status"></p>
 </div>
 </section>
 <section class="workspace-view" id="storyboard" tabindex="-1" aria-labelledby="storyboard-title">
@@ -327,6 +329,7 @@ syncPlayback();
   const library = document.querySelector("#script-library");
   const list = document.querySelector("#script-list");
   const form = document.querySelector("#script-editor");
+  const saveButton = document.querySelector('[form="script-editor"]');
   const name = document.querySelector("#script-name");
   const body = document.querySelector("#script-body");
   const fileInput = document.querySelector("#script-file");
@@ -366,6 +369,8 @@ syncPlayback();
   }
 
   function loadEditor(entry) {
+    form.hidden = false;
+    saveButton.disabled = false;
     name.value = entry.name;
     body.value = entry.body;
     current = {id: entry.id, name: name.value, body: body.value};
@@ -414,6 +419,7 @@ syncPlayback();
 
   function saveScript(event) {
     event.preventDefault();
+    if (form.hidden) return;
     const entry = {
       id: current.id || crypto.randomUUID(),
       name: (name.value.trim() || "未命名剧本").slice(0, 120),
@@ -506,7 +512,6 @@ syncPlayback();
 
   try {
     const entries = storageContents();
-    if (entries.length) loadEditor(entries[0]);
     renderLibrary(entries);
   } catch {
     showStatus("无法读取本机剧本列表。", true);

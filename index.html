@@ -159,7 +159,13 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-saved-model strong,.api-saved-model small{display:block;overflow-wrap:anywhere}
 .api-saved-model strong{color:#eee8fa;font-size:13px;font-weight:600}
 .api-saved-model small{margin-top:3px;color:#c8b9d9;font-size:11px}
-.api-saved-model select{min-width:0;max-width:100%;padding:5px 6px;border:1px solid #e2cdff2a;border-radius:7px;background:#100b1d;color:#f5effc;font:inherit;font-size:12px}
+.api-saved-picker{container-type:inline-size}
+.api-type-options{display:flex;align-items:center;gap:3px;padding:2px;border:1px solid #e2cdff23;border-radius:8px;background:#100b1d}
+.api-type-option{padding:4px 6px;color:#dcd1e9;background:transparent;border:1px solid transparent;border-radius:5px;white-space:nowrap;font:inherit;font-size:12px;cursor:pointer}
+.api-type-option:hover{background:#d8bdff22}
+.api-type-option[aria-pressed="true"]{background:#d6c1f7;color:#1b102b;border-color:#eadbff}
+.api-type-option:focus-visible{outline:2px solid #baa0f0;outline-offset:1px}
+@container(max-width:265px){.api-saved-model{grid-template-columns:minmax(0,1fr) auto}.api-saved-model>div:first-child{grid-column:1/-1}.api-type-options{justify-self:start}}
 @media(max-width:1000px){.api-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.api-config{grid-column:1/-1}.api-saved-picker{grid-column:2}}
 @media(max-width:650px){.api-panel{grid-template-columns:minmax(0,1fr)}.api-saved-picker{grid-column:1}.api-model-picker{height:320px}}
 .api-channel-library{display:flex;flex-direction:column;min-height:185px;max-height:calc(100svh - 455px);margin-top:12px;padding:13px;border:1px solid #e2cdff2a;border-radius:12px;background:#100b1d80}
@@ -972,7 +978,7 @@ syncPlayback();
     });
   }
 
-  function saveModelType(key, id, type, select, previousType) {
+  function saveModelType(key, id, type, options) {
     try {
       const records = readSavedModels(key);
       const match = records.find(record => record.id === id);
@@ -985,9 +991,10 @@ syncPlayback();
       localStorage.setItem(key, JSON.stringify(records));
       savedMessage.dataset.error = "false";
       savedMessage.textContent = "类型已保存";
-      select.dataset.savedType = type;
+      for (const button of options.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(button.value === type));
+      }
     } catch {
-      select.value = previousType;
       savedMessage.dataset.error = "true";
       savedMessage.textContent = "模型类型保存失败";
     }
@@ -1031,21 +1038,27 @@ syncPlayback();
           name.textContent = id;
           source.textContent = label;
           identity.append(name, source);
-          const select = document.createElement("select");
-          select.setAttribute("aria-label", label + " " + id + " 的模型类型");
-          select.append(new Option("选择类型", "", false, false));
-          select.options[0].disabled = true;
-          for (const [value, caption] of Object.entries(modelTypes)) select.append(new Option(caption, value));
-          select.value = type;
-          select.dataset.savedType = type;
-          select.addEventListener("change", () => saveModelType(key, id, select.value, select, select.dataset.savedType));
+          const options = document.createElement("div");
+          options.className = "api-type-options";
+          options.setAttribute("role", "group");
+          options.setAttribute("aria-label", label + " " + id + " 的模型类型");
+          for (const [value, caption] of Object.entries(modelTypes)) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.value = value;
+            button.className = "api-type-option";
+            button.textContent = caption;
+            button.setAttribute("aria-pressed", String(type === value));
+            button.addEventListener("click", () => saveModelType(key, id, value, options));
+            options.append(button);
+          }
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "script-button api-channel-action";
           remove.textContent = "删除";
           remove.setAttribute("aria-label", "删除模型 " + id + " " + label);
           remove.addEventListener("click", () => deleteSavedModel(key, id));
-          row.append(identity, select, remove);
+          row.append(identity, options, remove);
           savedList.append(row);
         }
       }

@@ -760,13 +760,13 @@ syncPlayback();
         if (record && Object.hasOwn(protocols, record.type)) saved.set(key.slice(channelStoragePrefix.length), record);
       }
     }
-    return saved.values();
+    return saved;
   }
 
   function renderChannels() {
     channelList.replaceChildren();
     try {
-      for (const record of savedChannels()) {
+      for (const [id, record] of savedChannels()) {
         const row = document.createElement("li");
         const button = document.createElement("button");
         button.type = "button";
@@ -778,14 +778,23 @@ syncPlayback();
         button.append(label, details);
         button.addEventListener("click", () => {
           if (fields.disabled) return;
+          let key = record.key || "";
+          if (!key && keyInput.value) {
+            try {
+              const currentEndpoint = modelEndpoint(urlInput.value.trim(), protocols[protocol.value].version);
+              if (channelIdentity(currentEndpoint) === id) key = keyInput.value;
+            } catch {
+              // The current form does not identify this saved channel.
+            }
+          }
           protocol.value = record.type;
           urlInput.placeholder = protocols[record.type].example;
           urlInput.value = record.url;
           channel.value = record.name;
-          keyInput.value = typeof record.key === "string" ? record.key : "";
+          keyInput.value = key;
           clearModels();
           showResult("");
-          showChannelMessage("已载入渠道");
+          showChannelMessage(key ? "已载入渠道和密钥" : "此渠道还没有保存密钥，请填写后点击保存渠道");
           preserveApiDraft();
         });
         row.append(button);
@@ -797,6 +806,18 @@ syncPlayback();
     }
   }
 
+  function persistChannel(id) {
+    const url = new URL(urlInput.value.trim());
+    url.search = "";
+    url.hash = "";
+    localStorage.setItem(channelStoragePrefix + id, JSON.stringify({
+      type: protocol.value,
+      name: channel.value.trim(),
+      url: url.href,
+      key: keyInput.value
+    }));
+  }
+
   saveChannel.addEventListener("click", () => {
     if (!urlInput.reportValidity() || fields.disabled) return;
     let endpoint;
@@ -806,16 +827,8 @@ syncPlayback();
       showChannelMessage(error.message, true);
       return;
     }
-    const url = new URL(urlInput.value.trim());
-    url.search = "";
-    url.hash = "";
     try {
-      localStorage.setItem(channelStoragePrefix + channelIdentity(endpoint), JSON.stringify({
-        type: protocol.value,
-        name: channel.value.trim(),
-        url: url.href,
-        key: keyInput.value
-      }));
+      persistChannel(channelIdentity(endpoint));
       renderChannels();
       showChannelMessage("渠道已保存");
     } catch {
@@ -954,6 +967,7 @@ syncPlayback();
     try {
       const previous = new Map(readSavedModels(selectionKey).map(model => [model.id, model.type]));
       const records = selected.map(id => ({id, type: previous.get(id) ?? ""}));
+      if (selected.length && keyInput.value.trim()) persistChannel(selectionKey.slice(modelStoragePrefix.length));
       localStorage.setItem(selectionKey, JSON.stringify(records));
       renderSavedModels();
       renderChannels();

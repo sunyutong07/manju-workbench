@@ -135,8 +135,8 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-field-wide{grid-column:1/-1}
 .api-field input,.api-field select{min-width:0;width:100%;padding:10px 11px;border:1px solid #e2cdff2a;border-radius:8px;background:#100b1d;color:#f5effc;font:inherit}
 .api-field input:focus-visible,.api-field select:focus-visible{outline:2px solid #baa0f0;outline-offset:2px}
-.api-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
-.api-result{min-height:1.4em;margin:13px 0 0;font-size:13px;color:#c8b9d9;line-height:1.55;overflow-wrap:anywhere}
+.api-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:17px}
+.api-result{min-width:0;max-width:100%;margin:0;font-size:13px;color:#c8b9d9;line-height:1.55;overflow-wrap:anywhere}
 .api-result[data-error="true"]{color:#ffb7cb}
 .api-result[data-success="true"]::before{content:"✓" / "";display:inline-block;margin-right:7px;color:#65e3a0;font-weight:700}
 .api-panel{display:grid;grid-template-columns:minmax(0,626px) minmax(185px,230px);align-items:start;gap:20px}
@@ -344,8 +344,8 @@ body:has(.workspace-view:target) .hero{display:none}
 <button class="script-button primary" type="submit" value="pull">拉取模型</button>
 <button class="script-button" id="api-save-channel" type="button">保存渠道</button>
 <button class="script-button" id="api-cancel-channel-edit" type="button" hidden>取消编辑</button>
-</div>
 <p id="api-result" class="api-result" role="status"></p>
+</div>
 <aside class="api-channel-library" aria-labelledby="api-channels-title">
 <h3 id="api-channels-title">已保存的渠道</h3>
 <ul id="api-channels" class="api-models" aria-label="已保存渠道列表"></ul>

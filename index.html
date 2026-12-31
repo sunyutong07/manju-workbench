@@ -69,8 +69,8 @@ body:has(.workspace-view:target) .hero{display:none}
 .flow-nav a:hover{background:#e5cbff0e;color:#fff}
 .flow-nav a[aria-current="page"]{background:linear-gradient(115deg,#b98fff34,#d4b9ff11);border-color:#d4b9ff52;color:#fff;box-shadow:inset 0 1px #ffffff16}
 .flow-icon{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:7px;border:1px solid #cfb5ff35;background:#cfb5ff12;color:#d7c1ff;font:17px/1 "Segoe UI Symbol",sans-serif}
-.studio-main{min-width:0;padding:clamp(33px,6vw,84px) clamp(18px,6vw,86px)}
-.studio-title{margin:0 0 17px;font-weight:400;font-size:clamp(28px,4.6vw,56px);letter-spacing:.035em;line-height:1.16;color:#f4edff}
+.studio-main{min-width:0;padding:24px clamp(16px,2vw,30px) 36px}
+.studio-title{margin:0 0 17px;font-weight:400;font-size:clamp(29px,4vw,44px);letter-spacing:.02em;line-height:1.16;color:#f4edff}
 .studio-note{margin:0;color:#c7bed5;font-size:14px;line-height:1.65}
 .workshop-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:13px;list-style:none;margin:27px 0 0;padding:0}
 .workshop-flow li{display:flex;min-width:0}
@@ -95,9 +95,8 @@ body:has(.workspace-view:target) .hero{display:none}
 .script-workspace .script-desk{width:100%;min-width:0}
 @media(max-width:560px){.script-workspace{grid-template-columns:76px minmax(0,1fr);gap:8px}.script-episodes{padding:10px 7px}}
 .script-desk{max-width:1030px;margin:0 auto}
-.studio-main:has(#script:target){padding:24px clamp(16px,2vw,30px) 36px}
 .script-header{display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-bottom:23px}
-.script-header .studio-title{margin:0;font-size:clamp(29px,4vw,44px);letter-spacing:.02em}
+.script-header .studio-title{margin:0}
 .script-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .script-library{position:relative;z-index:2}
 .script-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:8px 13px;border:1px solid #e2cdff2e;background:#d8bdff09;color:#eee8fa;border-radius:9px;font-size:13px;line-height:1.4;white-space:nowrap;cursor:pointer}
@@ -283,8 +282,8 @@ body:has(.workspace-view:target) .hero{display:none}
 </ol>
 </section>
 <section class="workspace-view" id="episodes" tabindex="-1" aria-labelledby="episodes-title">
-<a class="workshop-back" href="#workshop">← 返回工坊</a>
 <h2 class="studio-title" id="episodes-title">分集</h2>
+<a class="workshop-back" href="#workshop">← 返回工坊</a>
 <p class="studio-note">此模块将在后续版本开放。</p>
 </section>
 <section class="workspace-view" id="film" tabindex="-1" aria-labelledby="film-title">

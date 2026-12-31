@@ -180,7 +180,11 @@ body:has(.workspace-view:target) .hero{display:none}
 .api-channel-action:last-child:hover{color:#ffd5df;border-color:#e8a2b877}
 #api-cancel-channel-edit[hidden]{display:none}
 .studio-bar-actions{display:flex;align-items:center;gap:8px}
-.studio-skills .script-library-popup{left:auto;right:0}
+.skill-dialog{width:min(560px,calc(100% - 32px));max-height:85svh;padding:24px;color:#eee8fa;border:1px solid #d9bcff48;border-radius:18px;background:linear-gradient(145deg,#292039,#161120);box-shadow:0 24px 80px #050308ba}
+.skill-dialog::backdrop{background:#080511a8;backdrop-filter:blur(5px)}
+.skill-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.skill-dialog-header h2{margin:0;font-size:22px;font-weight:600}
+.skill-dialog-content{min-height:118px;margin-top:16px;padding-top:14px;border-top:1px solid #e2cdff24}
 </style>
 </head>
 <body>
@@ -219,10 +223,7 @@ body:has(.workspace-view:target) .hero{display:none}
 <header class="studio-bar">
 <a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a>
 <div class="studio-bar-actions">
-<details class="script-library studio-skills">
-<summary class="script-button">内置 Skill <i class="chevron" aria-hidden="true"></i></summary>
-<div class="script-library-popup"><p class="script-empty">暂无内置 Skill</p></div>
-</details>
+<button class="script-button" id="studio-skills-open" type="button" aria-haspopup="dialog" aria-controls="studio-skills-dialog">内置 Skill</button>
 <a class="button glass studio-back" href="#"><span aria-hidden="true">←</span> 返回起始页</a>
 </div>
 </header>
@@ -1197,6 +1198,18 @@ syncPlayback();
   });
   restoreApiDraft();
 })();
+</script>
+<dialog class="skill-dialog" id="studio-skills-dialog" aria-labelledby="studio-skills-title">
+<div class="skill-dialog-header">
+<h2 id="studio-skills-title">Skill 配置</h2>
+<form method="dialog"><button class="script-button" type="submit" autofocus>关闭</button></form>
+</div>
+<div class="skill-dialog-content"><p class="studio-note">暂无内置 Skill</p></div>
+</dialog>
+<script>
+document.getElementById("studio-skills-open").addEventListener("click", () => {
+  document.getElementById("studio-skills-dialog").showModal();
+});
 </script>
 </body>
 </html>

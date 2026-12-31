@@ -422,6 +422,7 @@ syncPlayback();
 <script>
 (() => {
   const storageKey = "yt-workbench:scripts:v1";
+  const draftKey = "yt-workbench:script-draft:v1";
   const library = document.querySelector("#script-library");
   const list = document.querySelector("#script-list");
   const form = document.querySelector("#script-editor");
@@ -456,12 +457,25 @@ syncPlayback();
     event.returnValue = "";
   }
 
+  function persistScriptDraft() {
+    if (form.hidden) return true;
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({
+        original: current, name: name.value, body: body.value
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function syncCloseGuard() {
-    const dirty = isDirty();
-    if (dirty === beforeUnloadActive) return;
-    if (dirty) addEventListener("beforeunload", preventClose);
+    const draftSaved = persistScriptDraft();
+    const needsGuard = isDirty() && !draftSaved;
+    if (needsGuard === beforeUnloadActive) return;
+    if (needsGuard) addEventListener("beforeunload", preventClose);
     else removeEventListener("beforeunload", preventClose);
-    beforeUnloadActive = dirty;
+    beforeUnloadActive = needsGuard;
   }
 
   function loadEditor(entry) {
@@ -588,7 +602,7 @@ syncPlayback();
     }
   });
 
-  fields.addEventListener("input", () => {
+  form.addEventListener("input", () => {
     syncCloseGuard();
     showStatus(isDirty() ? "有未保存的修改" : current.id ? "已保存到本机" : "");
   });
@@ -608,6 +622,14 @@ syncPlayback();
 
   try {
     const entries = storageContents();
+    const draft = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+    if (draft?.original && typeof draft.name === "string" && typeof draft.body === "string") {
+      loadEditor(draft.original);
+      name.value = draft.name;
+      body.value = draft.body;
+      syncCloseGuard();
+      if (isDirty()) showStatus("已恢复未保存的剧本草稿");
+    }
     renderLibrary(entries);
   } catch {
     showStatus("无法读取本机剧本列表。", true);
@@ -635,6 +657,7 @@ syncPlayback();
   const channelStoragePrefix = "yt-workbench:api-channels:v1:";
   const modelStoragePrefix = "yt-workbench:api-models:v1:";
   const modelTypes = {text: "文本", video: "视频", image: "图片"};
+  const apiDraftKey = "yt-workbench:api-draft:v1";
   const actions = [...form.querySelectorAll('button[type="submit"]')];
   let selectionKey = null;
   const protocols = {
@@ -672,6 +695,49 @@ syncPlayback();
 
   function channelIdentity(endpoint) {
     return JSON.stringify([protocol.value, channel.value.trim(), endpoint.origin, endpoint.pathname]);
+  }
+
+  function preserveApiDraft() {
+    try {
+      sessionStorage.setItem(apiDraftKey, JSON.stringify({
+        channel: channel.value,
+        protocol: protocol.value,
+        url: urlInput.value,
+        key: keyInput.value,
+        choices: picker.hidden ? null : [...models.querySelectorAll("input")].map(input => ({
+          id: input.value, checked: input.checked
+        })),
+        result: result.textContent,
+        success: result.dataset.success === "true",
+        error: result.dataset.error === "true",
+        modelMessage: modelMessage.textContent,
+        modelError: modelMessage.dataset.error === "true"
+      }));
+    } catch {
+      // The API tools still work if this browsing session cannot store a draft.
+    }
+  }
+
+  function restoreApiDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(apiDraftKey) ?? "null");
+      if (!draft || !Object.hasOwn(protocols, draft.protocol)) return;
+      channel.value = draft.channel ?? "";
+      protocol.value = draft.protocol;
+      urlInput.placeholder = protocols[draft.protocol].example;
+      urlInput.value = draft.url ?? "";
+      keyInput.value = draft.key ?? "";
+      showResult(draft.result ?? "", draft.error === true, draft.success === true);
+      if (Array.isArray(draft.choices)) {
+        const endpoint = modelEndpoint(urlInput.value.trim(), protocols[draft.protocol].version);
+        const choices = new Map(draft.choices.map(item => [item.id, item.checked]));
+        renderModels(new Set(choices.keys()), endpoint);
+        for (const input of models.querySelectorAll("input")) input.checked = choices.get(input.value);
+        showModelMessage(draft.modelMessage ?? "", draft.modelError === true);
+      }
+    } catch {
+      // Invalid or unavailable draft data must not prevent opening the page.
+    }
   }
 
   function showChannelMessage(message, error = false) {
@@ -720,6 +786,7 @@ syncPlayback();
           clearModels();
           showResult("");
           showChannelMessage("已载入渠道");
+          preserveApiDraft();
         });
         row.append(button);
         channelList.append(row);
@@ -876,7 +943,10 @@ syncPlayback();
     if (!ids.size) showModelMessage("当前渠道未返回模型");
   }
 
-  models.addEventListener("change", () => showModelMessage(""));
+  models.addEventListener("change", () => {
+    showModelMessage("");
+    preserveApiDraft();
+  });
   saveModels.addEventListener("click", () => {
     if (!selectionKey) return;
     const selected = [...models.querySelectorAll("input:checked")].map(input => input.value);
@@ -887,6 +957,7 @@ syncPlayback();
       renderSavedModels();
       renderChannels();
       showModelMessage("已保存 " + selected.length + " 个模型");
+      preserveApiDraft();
     } catch {
       showModelMessage("无法保存模型选择", true);
     }
@@ -923,6 +994,7 @@ syncPlayback();
   fields.addEventListener("input", () => {
     showResult("");
     clearModels();
+    preserveApiDraft();
   });
 
   form.addEventListener("submit", async event => {
@@ -953,8 +1025,10 @@ syncPlayback();
     } finally {
       fields.disabled = false;
       for (const action of actions) action.disabled = false;
+      preserveApiDraft();
     }
   });
+  restoreApiDraft();
 })();
 </script>
 </body>

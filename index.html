@@ -88,32 +88,36 @@ body:has(.workspace-view:target) .hero{display:none}
 @media(max-width:335px){.flow-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.flow-card,.flow-arrow{transition:none}}
 @media(max-width:720px){.navbar{grid-template-columns:1fr 1fr;padding:16px 20px}.navbar::after{left:20px;right:20px}.nav-links{display:none}.hero-body{padding:58px 12px}.marquee-row{gap:17px;padding:0 15px 26px}.marquee-label{font-size:12px}.mark-group{gap:36px;padding-right:36px}.haze{height:350px}}
-.script-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:23px}
-.script-heading .studio-title{margin:0}
-.script-actions{display:flex;flex-wrap:wrap;gap:8px}
-.script-button{cursor:pointer;min-height:37px;padding:8px 14px;border:1px solid #e2cdff33;background:#d8bdff0b;color:#eee8fa;border-radius:10px;font-size:13px;line-height:1.4;white-space:nowrap}
-.script-button:hover{background:#d8bdff22}
+.script-desk{width:min(1030px,100%);margin:0 auto}
+.script-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:17px}
+.script-header .studio-title{margin:0;font-size:clamp(29px,4vw,44px);letter-spacing:.02em}
+.script-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.script-library{position:relative;z-index:2}
+.script-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:8px 13px;border:1px solid #e2cdff2e;background:#d8bdff09;color:#eee8fa;border-radius:9px;font-size:13px;line-height:1.4;white-space:nowrap;cursor:pointer}
+.script-button:hover,.script-library[open] summary{background:#d8bdff21}
 .script-button:focus-visible,.script-input:focus-visible,.script-body:focus-visible,.script-item:focus-visible{outline:2px solid #baa0f0;outline-offset:2px}
-.script-button.primary{background:linear-gradient(135deg,#d7bdf8,#b5a3f3);color:#1b102b;border-color:#e8d9ff;font-weight:700}
-.script-button.primary:hover{background:linear-gradient(135deg,#eedcff,#c8b8ff)}
-.script-layout{display:grid;grid-template-columns:minmax(150px, .28fr) minmax(0,1fr);gap:14px}
-.script-panel{min-width:0;border:1px solid #e1ceff27;border-radius:17px;background:linear-gradient(150deg,#e4cfff0e,#ffffff04);box-shadow:inset 0 1px #ffffff10,0 15px 32px #08061144}
-.script-library{padding:15px 10px;max-height:min(68vh,680px);overflow:auto}
-.script-library h3{margin:0 7px 12px;font-size:13px;font-weight:600;color:#e8dcf8}
-.script-list{padding:0;margin:0;list-style:none;display:grid;gap:5px}
-.script-empty{margin:0;padding:6px 7px;color:#bfb0d0;font-size:12px;line-height:1.6}
-.script-item{display:block;width:100%;padding:9px 8px;text-align:left;overflow-wrap:anywhere;background:transparent;color:#e1d7ed;border:1px solid transparent;border-radius:8px;cursor:pointer;font-size:13px}
-.script-item:hover,.script-item[aria-current="true"]{background:#bd9bff19;border-color:#ceb9ff38}
-.script-editor{display:grid;gap:10px;padding:16px}
-.script-label{font-size:13px;color:#e6dcef;font-weight:600}
-.script-input,.script-body{display:block;min-width:0;width:100%;border:1px solid #e2cdff26;border-radius:10px;background:#0e0b1c91;color:#f3ecfb;padding:10px 12px;font:inherit}
-.script-input{font-size:16px}
-.script-body{min-height:clamp(260px,48vh,680px);resize:vertical;font-size:14px;line-height:1.75}
-.script-input::placeholder,.script-body::placeholder{color:#ab9abf;opacity:1}
-.script-status{margin:1px 0 0;min-height:1.3em;font-size:12px;line-height:1.4;color:#c8b9d9;overflow-wrap:anywhere}
+.script-button.primary{background:#d6c1f7;color:#1b102b;border-color:#eadbff;font-weight:700}
+.script-button.primary:hover{background:#ebdbff}
+.script-library summary{list-style:none}
+.script-library summary::-webkit-details-marker{display:none}
+.script-library summary .chevron{margin-left:2px}
+.script-library-popup{position:absolute;top:calc(100% + 8px);left:0;width:min(248px,calc(100vw - 127px));max-height:min(44vh,330px);overflow:auto;background:#21182f;border:1px solid #d9bcff48;border-radius:12px;box-shadow:0 15px 38px #06030ab0;padding:6px}
+.script-list{padding:0;margin:0;list-style:none;display:grid;gap:4px}
+.script-empty{margin:0;padding:9px 8px;color:#bfb0d0;font-size:13px;line-height:1.55}
+.script-item{display:block;width:100%;padding:8px;text-align:left;overflow-wrap:anywhere;background:transparent;color:#e1d7ed;border:1px solid transparent;border-radius:8px;cursor:pointer;font-size:13px}
+.script-item:hover,.script-item[aria-current="true"]{background:#bd9bff21;border-color:#ceb9ff38}
+.script-editor{overflow:hidden;margin:0;border:1px solid #e1ceff29;border-radius:17px;background:linear-gradient(155deg,#e6d3ff0e,#ffffff05 55%);box-shadow:inset 0 1px #ffffff14,0 16px 42px #08061148}
+.script-document{display:grid;gap:11px;padding:clamp(19px,4vw,49px) clamp(15px,5vw,62px) 20px}
+.script-label{font-size:12px;font-weight:600;color:#c9b7dc}
+.script-input,.script-body{display:block;width:100%;min-width:0;border:0;border-radius:3px;background:transparent;color:#f5effc;font:inherit}
+.script-input{padding:0 0 14px;font-size:clamp(24px,3.2vw,38px);font-weight:500;border-bottom:1px solid #e1ceff24}
+.script-document .script-label[for="script-body"]{padding-top:9px}
+.script-body{padding:0;min-height:clamp(265px,44vh,670px);resize:vertical;font-size:15px;line-height:1.88}
+.script-input::placeholder,.script-body::placeholder{color:#ac99c0;opacity:1}
+.script-status{margin:0;min-height:41px;padding:12px clamp(15px,5vw,62px);border-top:1px solid #e1ceff1d;background:#0b071320;font-size:12px;line-height:1.4;color:#c8b9d9;overflow-wrap:anywhere}
+.script-status:empty{visibility:hidden}
 .script-status[data-error="true"]{color:#ffb7cb}
-@media(max-width:1000px){.script-layout{grid-template-columns:minmax(0,1fr)}.script-library{max-height:185px}}
-@media(max-width:560px){.script-heading{display:grid;gap:12px}.script-editor{padding:11px}.script-button{padding:7px 8px}.script-body{min-height:270px}}
+@media(max-width:560px){.script-actions{gap:5px}.script-button{padding:6px 8px;font-size:12px}.script-document{gap:8px}.script-body{min-height:250px}}
 </style>
 </head>
 <body>
@@ -171,25 +175,27 @@ body:has(.workspace-view:target) .hero{display:none}
 <p class="studio-note">从左侧选择一个流程入口。</p>
 </section>
 <section class="workspace-view" id="script" tabindex="-1" aria-labelledby="script-title">
-<div class="script-heading">
+<div class="script-desk">
+<header class="script-header">
 <h2 class="studio-title" id="script-title">剧本</h2>
 <div class="script-actions">
-<button class="script-button" type="button" id="script-new">新建剧本</button>
+<details class="script-library" id="script-library">
+<summary class="script-button">剧本库 <i class="chevron" aria-hidden="true"></i></summary>
+<div class="script-library-popup"><ul class="script-list" id="script-list" aria-label="已保存剧本"></ul></div>
+</details>
+<button class="script-button" type="button" id="script-new">新建</button>
 <button class="script-button" type="button" id="script-import">导入文本</button>
 <input type="file" id="script-file" accept=".txt,.md,.text,text/plain,text/markdown" hidden>
 <button class="script-button primary" type="submit" form="script-editor">保存剧本</button>
 </div>
-</div>
-<div class="script-layout">
-<aside class="script-library script-panel" aria-labelledby="script-library-title">
-<h3 id="script-library-title">已保存剧本</h3>
-<ul class="script-list" id="script-list"></ul>
-</aside>
-<form class="script-editor script-panel" id="script-editor">
+</header>
+<form class="script-editor" id="script-editor">
+<div class="script-document">
 <label class="script-label" for="script-name">剧本名称</label>
 <input class="script-input" id="script-name" maxlength="120" placeholder="未命名剧本" autocomplete="off">
 <label class="script-label" for="script-body">剧本正文</label>
-<textarea class="script-body" id="script-body" placeholder="在此粘贴剧本，或直接开始编写。"></textarea>
+<textarea class="script-body" id="script-body" placeholder="在此编写或粘贴剧本正文。"></textarea>
+</div>
 <p class="script-status" id="script-status" role="status"></p>
 </form>
 </div>
@@ -317,6 +323,7 @@ syncPlayback();
 <script>
 (() => {
   const storageKey = "yt-workbench:scripts:v1";
+  const library = document.querySelector("#script-library");
   const list = document.querySelector("#script-list");
   const form = document.querySelector("#script-editor");
   const name = document.querySelector("#script-name");
@@ -382,7 +389,13 @@ syncPlayback();
       button.textContent = entry.name;
       if (current.id === entry.id) button.setAttribute("aria-current", "true");
       button.addEventListener("click", () => {
-        if (current.id === entry.id || !canReplace()) return;
+        if (current.id === entry.id) {
+          library.open = false;
+          body.focus();
+          return;
+        }
+        if (!canReplace()) return;
+        library.open = false;
         importRequest++;
         loadEditor(entry);
         renderLibrary(entries);
@@ -438,6 +451,15 @@ syncPlayback();
     name.focus();
   });
 
+  document.addEventListener("click", event => {
+    if (library.open && !library.contains(event.target)) library.open = false;
+  });
+  library.addEventListener("keydown", event => {
+    if (event.key === "Escape" && library.open) {
+      library.open = false;
+      library.querySelector("summary").focus();
+    }
+  });
   document.querySelector("#script-import").addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files[0];

@@ -127,6 +127,20 @@ body:has(.workspace-view:target) .hero{display:none}
 .script-status:empty{visibility:hidden}
 .script-status[data-error="true"]{color:#ffb7cb}
 @media(max-width:560px){.script-actions{gap:5px}.script-button{padding:6px 8px;font-size:12px}.script-document{gap:8px}.script-body{min-height:250px}}
+.studio-sidebar{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;justify-content:space-between;gap:24px;height:calc(100svh - 68px);min-height:0;overflow:auto}
+.studio-utilities{margin-top:auto;padding-top:10px;border-top:1px solid #e3d6ff1b}
+.api-panel{width:min(680px,100%);padding:clamp(14px,3vw,26px);border:1px solid #e1ceff29;border-radius:17px;background:linear-gradient(155deg,#e6d3ff11,#ffffff04);box-shadow:inset 0 1px #ffffff14,0 16px 40px #08061140}
+.api-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:0;padding:0;border:0;min-width:0}
+.api-field{display:grid;gap:7px;font-size:13px;color:#e6dcef}
+.api-field-wide{grid-column:1/-1}
+.api-field input,.api-field select{min-width:0;width:100%;padding:10px 11px;border:1px solid #e2cdff2a;border-radius:8px;background:#100b1d;color:#f5effc;font:inherit}
+.api-field input:focus-visible,.api-field select:focus-visible{outline:2px solid #baa0f0;outline-offset:2px}
+.api-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.api-result{min-height:1.4em;margin:13px 0 0;font-size:13px;color:#c8b9d9;line-height:1.55;overflow-wrap:anywhere}
+.api-result[data-error="true"]{color:#ffb7cb}
+.api-models{max-height:280px;overflow:auto;margin:13px 0 0;padding:0;list-style:none;border-top:1px solid #e2cdff2a}
+.api-models li{padding:8px 2px;border-bottom:1px solid #e2cdff24;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:650px){.api-fields{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -176,6 +190,10 @@ body:has(.workspace-view:target) .hero{display:none}
 <a href="#shot"><span class="flow-icon" aria-hidden="true">◎</span><span>镜头</span></a>
 <a href="#workshop"><span class="flow-icon" aria-hidden="true">◈</span><span>工坊</span></a>
 <a href="#film"><span class="flow-icon" aria-hidden="true">▷</span><span>成片</span></a>
+</nav>
+<nav class="flow-nav studio-utilities" aria-label="工作台工具">
+<a href="#api"><span class="flow-icon" aria-hidden="true">⌘</span><span>API</span></a>
+<a href="#settings"><span class="flow-icon" aria-hidden="true">⚙</span><span>设置</span></a>
 </nav>
 </aside>
 <div class="studio-main">
@@ -272,6 +290,26 @@ body:has(.workspace-view:target) .hero{display:none}
 <section class="workspace-view" id="film" tabindex="-1" aria-labelledby="film-title">
 <h2 class="studio-title" id="film-title">成片</h2>
 <p class="studio-note">此模块将在后续版本开放。</p>
+</section>
+<section class="workspace-view" id="api" tabindex="-1" aria-labelledby="api-title">
+<h2 class="studio-title" id="api-title">API</h2>
+<form class="api-panel" id="api-form" autocomplete="off">
+<fieldset class="api-fields" id="api-fields" aria-label="渠道配置">
+<label class="api-field">渠道名称<input id="api-channel" type="text" maxlength="80" placeholder="例如：我的模型渠道"></label>
+<label class="api-field">协议类型<select id="api-protocol"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option><option value="gemini">Gemini</option></select></label>
+<label class="api-field api-field-wide">URL<input id="api-url" type="url" required spellcheck="false" placeholder="https://api.openai.com/v1"></label>
+<label class="api-field api-field-wide">密钥<input id="api-key" type="password" autocomplete="off" spellcheck="false"></label>
+</fieldset>
+<div class="api-actions">
+<button class="script-button" type="submit" value="test">测试连接</button>
+<button class="script-button primary" type="submit" value="pull">拉取模型</button>
+</div>
+<p id="api-result" class="api-result" role="status"></p>
+<ul id="api-models" class="api-models" aria-label="可用模型" hidden></ul>
+</form>
+</section>
+<section class="workspace-view" id="settings" tabindex="-1" aria-labelledby="settings-title">
+<h2 class="studio-title" id="settings-title">设置</h2>
 </section>
 </div>
 </div>
@@ -528,6 +566,127 @@ syncPlayback();
   } catch {
     showStatus("无法读取本机剧本列表。", true);
   }
+})();
+</script>
+<script>
+(() => {
+  const form = document.getElementById("api-form");
+  const fields = document.getElementById("api-fields");
+  const protocol = document.getElementById("api-protocol");
+  const urlInput = document.getElementById("api-url");
+  const keyInput = document.getElementById("api-key");
+  const channel = document.getElementById("api-channel");
+  const result = document.getElementById("api-result");
+  const models = document.getElementById("api-models");
+  const actions = [...form.querySelectorAll("button")];
+  const protocols = {
+    openai: {
+      example: "https://api.openai.com/v1", version: "v1",
+      credentials: key => key ? {Authorization: "Bearer " + key} : {},
+      items: payload => payload.data, modelId: model => model?.id,
+      cursor: payload => payload.has_more ? payload.last_id : null, pageParameter: "after"
+    },
+    anthropic: {
+      example: "https://api.anthropic.com/v1", version: "v1",
+      credentials: key => ({"x-api-key": key, "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"}),
+      items: payload => payload.data, modelId: model => model?.id,
+      cursor: payload => payload.has_more ? payload.last_id : null, pageParameter: "after_id"
+    },
+    gemini: {
+      example: "https://generativelanguage.googleapis.com/v1beta", version: "v1beta",
+      credentials: key => ({"x-goog-api-key": key}),
+      items: payload => payload.models, modelId: model => model?.name?.replace(/^models\//, ""),
+      cursor: payload => payload.nextPageToken, pageParameter: "pageToken"
+    }
+  };
+
+  function modelEndpoint(value, version) {
+    const url = new URL(value);
+    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+      throw new Error("请填写 HTTP 或 HTTPS 接口地址，并将密钥填在密钥栏。");
+    }
+    url.hash = "";
+    const path = url.pathname.replace(/\/+$/, "");
+    if (!path.endsWith("/models")) url.pathname = path ? path + "/models" : "/" + version + "/models";
+    return url;
+  }
+
+  function showResult(message, error = false) {
+    result.textContent = message;
+    result.dataset.error = String(error);
+  }
+
+  function clearModels() {
+    models.replaceChildren();
+    models.hidden = true;
+  }
+
+  async function fetchModels(adapter, endpoint, headers, pull) {
+    const signal = AbortSignal.timeout(15000);
+    const ids = new Set();
+    const visited = new Set();
+    while (true) {
+      const response = await fetch(endpoint, {method: "GET", headers, signal,
+        credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store"});
+      if (!response.ok) throw new Error("接口返回 HTTP " + response.status + "。请检查 URL、密钥和访问权限。");
+      const payload = await response.json().catch(() => null);
+      const list = payload && adapter.items(payload);
+      if (!Array.isArray(list)) throw new Error("返回内容与所选协议的模型列表格式不匹配。");
+      if (!pull) return ids;
+      for (const entry of list) {
+        const id = adapter.modelId(entry);
+        if (typeof id === "string" && id) ids.add(id);
+      }
+      const cursor = adapter.cursor(payload);
+      if (!cursor) return ids;
+      if (visited.has(cursor)) throw new Error("模型接口返回了重复的分页标记。");
+      visited.add(cursor);
+      endpoint.searchParams.set(adapter.pageParameter, cursor);
+    }
+  }
+
+  protocol.addEventListener("change", () => {
+    urlInput.placeholder = protocols[protocol.value].example;
+  });
+
+  form.addEventListener("input", () => {
+    showResult("");
+    clearModels();
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (fields.disabled) return;
+    const pull = event.submitter?.value === "pull";
+    const adapter = protocols[protocol.value];
+    fields.disabled = true;
+    for (const action of actions) action.disabled = true;
+    clearModels();
+    showResult(pull ? "正在拉取模型…" : "正在测试连接…");
+    try {
+      const endpoint = modelEndpoint(urlInput.value.trim(), adapter.version);
+      const key = keyInput.value.trim();
+      const ids = await fetchModels(adapter, endpoint, {Accept: "application/json", ...adapter.credentials(key)}, pull);
+      const prefix = channel.value.trim() ? "「" + channel.value.trim() + "」" : "";
+      if (pull) {
+        for (const id of ids) {
+          const item = document.createElement("li");
+          item.textContent = id;
+          models.append(item);
+        }
+        models.hidden = ids.size === 0;
+        showResult(prefix + "已拉取 " + ids.size + " 个模型。");
+      } else showResult(prefix + "连接成功，模型接口返回正常。");
+    } catch (error) {
+      const message = error.name === "TimeoutError" ? "请求超时，请检查网络和接口地址。" :
+        error instanceof TypeError ? "无法访问接口，请检查地址、网络和服务端的跨域（CORS）配置。" : error.message;
+      showResult(message, true);
+    } finally {
+      fields.disabled = false;
+      for (const action of actions) action.disabled = false;
+    }
+  });
 })();
 </script>
 </body>

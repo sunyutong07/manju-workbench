@@ -128,8 +128,9 @@ body:has(.workspace-view:target) .hero{display:none}
 @media(max-width:560px){.script-actions{gap:5px}.script-button{padding:6px 8px;font-size:12px}.script-document{gap:8px}.script-body{min-height:250px}}
 .studio-sidebar{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;justify-content:space-between;gap:24px;height:calc(100svh - 68px);min-height:0;overflow:auto}
 .studio-utilities{margin-top:auto;padding-top:10px;border-top:1px solid #e3d6ff1b}
-.api-panel{width:min(680px,100%);padding:clamp(14px,3vw,26px);border:1px solid #e1ceff29;border-radius:17px;background:linear-gradient(155deg,#e6d3ff11,#ffffff04);box-shadow:inset 0 1px #ffffff14,0 16px 40px #08061140}
-.api-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:0;padding:0;border:0;min-width:0}
+.studio-main > #api:target{display:flex;flex-direction:column;min-height:calc(100svh - 128px)}
+.api-panel{width:100%;flex:1;padding:clamp(14px,3vw,26px);border:1px solid #e1ceff29;border-radius:17px;background:linear-gradient(155deg,#e6d3ff11,#ffffff04);box-shadow:inset 0 1px #ffffff14,0 16px 40px #08061140}
+.api-fields{width:min(626px,100%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:0;padding:0;border:0;min-width:0}
 .api-field{display:grid;gap:7px;font-size:13px;color:#e6dcef}
 .api-field-wide{grid-column:1/-1}
 .api-field input,.api-field select{min-width:0;width:100%;padding:10px 11px;border:1px solid #e2cdff2a;border-radius:8px;background:#100b1d;color:#f5effc;font:inherit}

@@ -155,7 +155,7 @@ body:has(.workspace-view:target) .hero{display:none}
 @media(max-width:650px){.api-fields{grid-template-columns:minmax(0,1fr)}}
 .api-panel{grid-template-columns:minmax(0,626px) minmax(175px,230px) minmax(205px,1fr)}
 .api-saved-picker{grid-column:3}
-.api-saved-model{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 1px}
+.api-saved-model{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:9px 1px}
 .api-saved-model strong,.api-saved-model small{display:block;overflow-wrap:anywhere}
 .api-saved-model strong{color:#eee8fa;font-size:13px;font-weight:600}
 .api-saved-model small{margin-top:3px;color:#c8b9d9;font-size:11px}
@@ -993,6 +993,26 @@ syncPlayback();
     }
   }
 
+  function deleteSavedModel(key, id) {
+    if (!confirm("删除已保存的模型「" + id + "」？")) return;
+    try {
+      const remaining = readSavedModels(key).filter(model => model.id !== id);
+      localStorage.setItem(key, JSON.stringify(remaining));
+      if (selectionKey === key) {
+        for (const input of models.querySelectorAll("input")) {
+          if (input.value === id) input.checked = false;
+        }
+        showModelMessage("");
+        preserveApiDraft();
+      }
+      renderSavedModels();
+      savedMessage.textContent = "模型已删除";
+    } catch {
+      savedMessage.dataset.error = "true";
+      savedMessage.textContent = "无法删除模型";
+    }
+  }
+
   function renderSavedModels() {
     savedList.replaceChildren();
     savedMessage.textContent = "";
@@ -1019,7 +1039,13 @@ syncPlayback();
           select.value = type;
           select.dataset.savedType = type;
           select.addEventListener("change", () => saveModelType(key, id, select.value, select, select.dataset.savedType));
-          row.append(identity, select);
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "script-button api-channel-action";
+          remove.textContent = "删除";
+          remove.setAttribute("aria-label", "删除模型 " + id + " " + label);
+          remove.addEventListener("click", () => deleteSavedModel(key, id));
+          row.append(identity, select, remove);
           savedList.append(row);
         }
       }

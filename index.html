@@ -89,7 +89,8 @@ body:has(.workspace-view:target) .hero{display:none}
 @media(prefers-reduced-motion:reduce){.flow-card,.flow-arrow{transition:none}}
 @media(max-width:720px){.navbar{grid-template-columns:1fr 1fr;padding:16px 20px}.navbar::after{left:20px;right:20px}.nav-links{display:none}.hero-body{padding:58px 12px}.marquee-row{gap:17px;padding:0 15px 26px}.marquee-label{font-size:12px}.mark-group{gap:36px;padding-right:36px}.haze{height:350px}}
 .script-desk{width:min(1030px,100%);margin:0 auto}
-.script-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:17px}
+.studio-main:has(#script:target){padding:24px clamp(16px,2vw,30px) 36px}
+.script-header{display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-bottom:23px}
 .script-header .studio-title{margin:0;font-size:clamp(29px,4vw,44px);letter-spacing:.02em}
 .script-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .script-library{position:relative;z-index:2}
@@ -175,7 +176,6 @@ body:has(.workspace-view:target) .hero{display:none}
 <p class="studio-note">从左侧选择一个流程入口。</p>
 </section>
 <section class="workspace-view" id="script" tabindex="-1" aria-labelledby="script-title">
-<div class="script-desk">
 <header class="script-header">
 <h2 class="studio-title" id="script-title">剧本</h2>
 <div class="script-actions">
@@ -189,6 +189,7 @@ body:has(.workspace-view:target) .hero{display:none}
 <button class="script-button primary" type="submit" form="script-editor">保存剧本</button>
 </div>
 </header>
+<div class="script-desk">
 <form class="script-editor" id="script-editor">
 <div class="script-document">
 <label class="script-label" for="script-name">剧本名称</label>

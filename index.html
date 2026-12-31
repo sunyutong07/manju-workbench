@@ -782,7 +782,7 @@ syncPlayback();
           urlInput.placeholder = protocols[record.type].example;
           urlInput.value = record.url;
           channel.value = record.name;
-          keyInput.value = "";
+          keyInput.value = typeof record.key === "string" ? record.key : "";
           clearModels();
           showResult("");
           showChannelMessage("已载入渠道");
@@ -813,7 +813,8 @@ syncPlayback();
       localStorage.setItem(channelStoragePrefix + channelIdentity(endpoint), JSON.stringify({
         type: protocol.value,
         name: channel.value.trim(),
-        url: url.href
+        url: url.href,
+        key: keyInput.value
       }));
       renderChannels();
       showChannelMessage("渠道已保存");

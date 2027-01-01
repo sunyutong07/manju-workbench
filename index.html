@@ -213,6 +213,36 @@ body:has(.workspace-view:target) .hero{display:none}
 .agent-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.7;color:#e2d9ec}
 .agent-record small{display:block;color:#b9aaca;margin-top:6px}
 .agent-records:empty{display:none}
+.agent-panel{gap:0;padding:0;background:linear-gradient(155deg,#21172f,#100d19);border-left:1px solid #e3d6ff24}
+.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(154px,17vw,244px) minmax(0,1fr) clamp(320px,28vw,510px)}
+.agent-header{padding:12px 15px;border-bottom:1px solid #e3d6ff20}
+.agent-header h2{display:flex;align-items:center;gap:8px;font-size:16px}
+.agent-brand{color:#cdb1ff;font-size:18px}
+.agent-new{margin-left:auto}
+.agent-scroll{flex:1;min-height:0;overflow:auto;padding:22px 15px;scrollbar-width:thin}
+.agent-welcome{text-align:center;padding:15px 0 20px}
+.agent-orb{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 15px;border-radius:17px;background:linear-gradient(145deg,#efd5ff,#9673d9 56%,#5559ba);box-shadow:0 8px 35px #8c65d266,inset 0 1px 2px #fff8;font-size:27px}
+.agent-welcome h3{margin:0;font-size:20px;line-height:1.4}
+.agent-welcome p{color:#bcafcd;font-size:13px;line-height:1.65;margin:8px 0 0}
+.agent-skills-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;color:#d9cde8;font-size:13px}
+.agent-skill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.agent-skill{min-width:0;text-align:left;padding:10px 8px;border:1px solid #d4b9ff28;border-radius:9px;background:#ffffff08;color:#e9ddfa;cursor:pointer;font:inherit;font-size:13px;overflow-wrap:anywhere}
+.agent-skill:hover,.agent-skill[aria-pressed=true]{border-color:#d1b0ff80;background:#b28aee21}
+.agent-skill small{display:block;color:#b9aaca;font-size:11px;margin-top:4px}
+.agent-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 12px;padding:10px;border-radius:10px;background:#b29bfb1c;font-size:13px;line-height:1.7}
+.agent-message:empty,.agent-output:empty,.agent-log:empty{display:none}
+.agent-output{padding:0;border:0;white-space:pre-wrap;overflow:visible;line-height:1.75}
+.agent-log{max-height:none;margin:8px 0 14px;padding-left:17px}
+.agent-status{padding:0 14px 7px}
+.agent-composer{margin:0 12px 12px;padding:9px;border:1px solid #dfcfff35;border-radius:14px;background:#ffffff08;box-shadow:inset 0 1px #ffffff0d}
+.agent-composer textarea{border:0;background:transparent;resize:vertical;min-height:85px;max-height:30vh;padding:6px}
+.agent-actions{margin-top:7px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.agent-model-control{flex:1;min-width:95px;max-width:100%}
+.agent-model-control select{font-size:12px;padding:7px}
+.agent-send{width:36px;height:36px;border-radius:50%;padding:0;font-size:19px}
+.agent-selection{display:flex;align-items:center;gap:6px;padding:4px 6px;margin-bottom:4px;color:#d8c2ff;font-size:12px;overflow-wrap:anywhere}
+.agent-selection[hidden],.agent-welcome[hidden]{display:none}
+@media(max-width:900px){.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(91px,17vw,154px) minmax(0,1fr)}.agent-panel{width:min(390px,92vw)}}
 </style>
 </head>
 <body>
@@ -408,14 +438,20 @@ body:has(.workspace-view:target) .hero{display:none}
 </section>
 </div>
 <aside class="agent-panel" id="studio-agent-panel" aria-labelledby="studio-agent-title" hidden>
-<header class="agent-header"><h2 id="studio-agent-title">Agent</h2><button class="script-button" id="agent-close" type="button">关闭</button></header>
-<label>文本模型<select id="agent-model"></select></label>
-<p class="agent-status" id="agent-status" role="status">等待运行</p>
+<header class="agent-header"><h2 id="studio-agent-title"><span class="agent-brand" aria-hidden="true">✦</span> Agent</h2><button class="script-button agent-new" id="agent-new" type="button">新对话</button><button class="script-button" id="agent-close" type="button">关闭</button></header>
+<div class="agent-scroll" id="agent-scroll">
+<div class="agent-welcome" id="agent-welcome"><div class="agent-orb" aria-hidden="true">✦</div><h3>一起创作漫剧</h3><p>输入创作任务，Agent 将识别模块并执行关联 Skill。</p>
+<div class="agent-skills-heading"><span>推荐 Skill</span><button class="script-button" id="agent-all-skills" type="button">全部 Skill</button></div>
+<div class="agent-skill-grid" id="agent-skill-grid"></div></div>
+<div class="agent-message" id="agent-message" aria-label="用户指令"></div>
 <ol class="agent-log" id="agent-log" aria-label="运行过程" aria-live="polite"></ol>
 <div class="agent-output" id="agent-output" aria-label="运行结果" aria-live="polite"></div>
-<form id="agent-form">
-<label>输入<textarea id="agent-input" placeholder="输入任务指令…" required></textarea></label>
-<div class="agent-actions" style="margin-top:10px"><button class="script-button" id="agent-stop" type="button" disabled>停止</button><button class="script-button primary" id="agent-run" type="submit">运行</button></div>
+</div>
+<p class="agent-status" id="agent-status" role="status">等待运行</p>
+<form id="agent-form" class="agent-composer">
+<div class="agent-selection" id="agent-selected" hidden><span id="agent-selected-name"></span><button class="script-button" id="agent-clear-skill" type="button" aria-label="取消选择 Skill">×</button></div>
+<textarea id="agent-input" placeholder="输入任务指令…" aria-label="任务指令" required></textarea>
+<div class="agent-actions"><label class="agent-model-control"><select id="agent-model" aria-label="文本模型"></select></label><button class="script-button" id="agent-stop" type="button" disabled>停止</button><button class="script-button primary agent-send" id="agent-run" type="submit" aria-label="发送任务">↑</button></div>
 </form>
 </aside>
 </div>
@@ -1402,12 +1438,12 @@ syncPlayback();
  function toggle(open) {
    panel.hidden = !open;
    trigger.setAttribute("aria-expanded",String(open));
-   if (open) { refreshModels(); input.focus(); }
+   if (open) { refreshModels(); renderSkillCards(); input.focus(); }
  }
  trigger.addEventListener("click",()=>toggle(panel.hidden));
  get("agent-close").addEventListener("click",()=>toggle(false));
- addEventListener("storage",()=>{if (!panel.hidden && !controller) refreshModels();});
- addEventListener("hashchange",()=>{if (!panel.hidden && !controller) refreshModels();});
+ addEventListener("storage",()=>{if (!panel.hidden && !controller) {refreshModels();renderSkillCards();}});
+ addEventListener("hashchange",()=>{if (!panel.hidden && !controller) {refreshModels();renderSkillCards();}});
  stop.addEventListener("click",()=>controller?.abort());
  function createRequest(channel, model, prompt) {
    const url = new URL(channel.url);
@@ -1473,6 +1509,47 @@ syncPlayback();
      }
    }
  }
+ let preferredSkill = null;
+ function selectSkill(skill) {
+   preferredSkill = skill;
+   get("agent-selected").hidden = !skill;
+   get("agent-selected-name").textContent = skill ? skill.name : "";
+   for (const button of get("agent-skill-grid").querySelectorAll("button")) {
+     button.setAttribute("aria-pressed",String(button.dataset.skillId===skill?.id));
+   }
+ }
+ function renderSkillCards() {
+   const grid=get("agent-skill-grid");
+   grid.replaceChildren();
+   try {
+     const records=readRecords("yt-workbench:skills:v1").filter(s=>targets.has(s.module));
+     if (!records.some(s=>s.id===preferredSkill?.id)) selectSkill(null);
+     const current=location.hash.slice(1);
+     records.sort((a,b)=>Number(b.module===current)-Number(a.module===current));
+     for (const skill of records) {
+       const button=document.createElement("button");
+       button.type="button"; button.className="agent-skill"; button.dataset.skillId=skill.id;
+       button.setAttribute("aria-pressed",String(skill.id===preferredSkill?.id));
+       button.textContent=skill.name;
+       const caption=document.createElement("small"); caption.textContent=targets.get(skill.module); button.append(caption);
+       button.addEventListener("click",()=>{selectSkill(skill);input.focus()});
+       grid.append(button);
+     }
+     if (!records.length) {const empty=document.createElement("p");empty.className="studio-note";empty.textContent="暂无已关联 Skill";grid.append(empty)}
+   }catch{feedback("无法读取 Skill 配置",true)}
+ }
+ get("agent-all-skills").addEventListener("click",()=>get("studio-skills-open").click());
+ get("studio-skills-dialog").addEventListener("close",renderSkillCards);
+ get("agent-clear-skill").addEventListener("click",()=>selectSkill(null));
+ get("agent-new").addEventListener("click",()=>{
+   if(controller)return;
+   input.value="";output.textContent="";get("agent-message").textContent="";get("agent-log").replaceChildren();
+   get("agent-welcome").hidden=false;selectSkill(null);renderSkillCards();feedback("等待运行");input.focus();
+ });
+ input.addEventListener("keydown",event=>{
+   if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing&&!controller){event.preventDefault();get("agent-form").requestSubmit()}
+ });
+
  function saveResult(record) {
    const records = readRecords(resultKey);
    const scriptKey = "yt-workbench:scripts:v1";
@@ -1516,13 +1593,16 @@ syncPlayback();
    const timeout = setTimeout(()=>controller?.abort(),180000);
    run.disabled = select.disabled = true;
    stop.disabled = false;
+   get("agent-new").disabled = true;
    output.textContent = "";
+   get("agent-welcome").hidden = true;
+   get("agent-message").textContent = prompt;
    get("agent-log").replaceChildren();
    try {
      const skills = readRecords("yt-workbench:skills:v1");
      const available = [...targets].map(([id,name])=>({id,name,skills:skills.filter(s=>s.module===id).map(s=>s.name)}));
      addLog("正在识别目标模块");
-     const route = await askModel(config, "你是漫剧工作台任务路由器。根据用户指令选一个最适合的目标模块。仅返回 JSON 对象，字段 module 为模块 id，title 为简洁中文任务标题。不要执行任务或返回其他内容。模块列表："+JSON.stringify(available)+"。当前模块："+(location.hash.slice(1)||"workspace")+"。用户指令："+JSON.stringify(prompt));
+     const route = preferredSkill ? JSON.stringify({module:preferredSkill.module,title:prompt.slice(0,60)}) : await askModel(config, "你是漫剧工作台任务路由器。根据用户指令选一个最适合的目标模块。仅返回 JSON 对象，字段 module 为模块 id，title 为简洁中文任务标题。不要执行任务或返回其他内容。模块列表："+JSON.stringify(available)+"。当前模块："+(location.hash.slice(1)||"workspace")+"。用户指令："+JSON.stringify(prompt));
      let parsed;
      try { parsed = JSON.parse(route.trim().replace(/^```(?:json)?\s*|\s*```$/gi,"")); }
      catch { throw Error("模型未返回有效的模块识别结果"); }
@@ -1530,7 +1610,7 @@ syncPlayback();
      if (!targets.has(module)) throw Error("未识别到有效目标模块");
      const target = targets.get(module);
      addLog("已识别模块 "+target);
-     const assigned = skills.filter(skill=>skill.module===module && typeof skill.source==="string" && skill.source.trim());
+     const assigned = skills.filter(skill=>skill.module===module && (!preferredSkill || skill.id===preferredSkill.id) && typeof skill.source==="string" && skill.source.trim());
      if (!assigned.length) throw Error("请先在内置 Skill 中为"+target+"关联技能");
      addLog("已调用 Skill "+assigned.map(skill=>skill.name).join("、"));
      const instructions = assigned.map(skill=>"技能名称："+skill.name+"\n"+skill.source).join("\n\n");
@@ -1548,7 +1628,7 @@ syncPlayback();
    } catch (error) {
      const message = error.name==="AbortError"?"运行已停止":error instanceof TypeError?"连接失败 请检查渠道网络和跨域配置":error.message;
      addLog(message); feedback(message,true);
-   } finally { clearTimeout(timeout); controller=null; run.disabled=select.disabled=false; stop.disabled=true; }
+   } finally { clearTimeout(timeout); controller=null; run.disabled=select.disabled=false; stop.disabled=true; get("agent-new").disabled=false; }
  });
 })();
 </script>

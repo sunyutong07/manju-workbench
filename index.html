@@ -193,6 +193,19 @@ body:has(.workspace-view:target) .hero{display:none}
 .skill-entry select:focus-visible{outline:2px solid #baa0f0;outline-offset:2px}
 .skill-status{margin:12px 0 0;color:#d6c9e5;font-size:13px;overflow-wrap:anywhere}
 .skill-status[data-error="true"]{color:#ffb7cb}
+.agent-panel{position:sticky;top:0;align-self:start;height:calc(100svh - 68px);min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px;border-left:1px solid #e3d6ff24;background:linear-gradient(155deg,#211632,#100d1c);box-shadow:-10px 0 32px #06040c35}
+.agent-panel[hidden]{display:none}
+.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(154px,17vw,244px) minmax(0,1fr) clamp(280px,23vw,430px)}
+.agent-header,.agent-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agent-header h2{margin:0;font-size:19px;font-weight:600}
+.agent-panel select,.agent-panel textarea{width:100%;min-width:0;max-width:100%;font:inherit;color:#f5effc;border:1px solid #e2cdff30;border-radius:9px;background:#100b1d;padding:10px}
+.agent-panel label{display:grid;gap:7px;font-size:13px;color:#d6c9e5}
+.agent-output{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:12px;border:1px solid #e2cdff24;border-radius:10px;font-size:13px;line-height:1.7}
+.agent-status{margin:0;color:#c8b9d9;font-size:12px;overflow-wrap:anywhere}
+.agent-status[data-error=true]{color:#ffb7cb}
+.agent-panel textarea{min-height:100px;resize:vertical;max-height:35vh;font-size:14px}
+@media(max-width:900px){.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(91px,17vw,154px) minmax(0,1fr)}.agent-panel{position:fixed;right:0;top:68px;width:min(340px,90vw);z-index:3}}
+#studio-agent-open[aria-expanded=true]{background:#d8bdff30;border-color:#d4b9ff70}
 </style>
 </head>
 <body>
@@ -231,7 +244,7 @@ body:has(.workspace-view:target) .hero{display:none}
 <header class="studio-bar">
 <a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a>
 <div class="studio-bar-actions">
-<button class="script-button" id="studio-agent-open" type="button" aria-haspopup="dialog" aria-controls="studio-agent-dialog">Agent</button>
+<button class="script-button" id="studio-agent-open" type="button" aria-expanded="false" aria-controls="studio-agent-panel">Agent</button>
 <button class="script-button" id="studio-skills-open" type="button" aria-haspopup="dialog" aria-controls="studio-skills-dialog">内置 Skill</button>
 <a class="button glass studio-back" href="#"><span aria-hidden="true">←</span> 返回起始页</a>
 </div>
@@ -387,6 +400,16 @@ body:has(.workspace-view:target) .hero{display:none}
 <h2 class="studio-title" id="settings-title">设置</h2>
 </section>
 </div>
+<aside class="agent-panel" id="studio-agent-panel" aria-labelledby="studio-agent-title" hidden>
+<header class="agent-header"><h2 id="studio-agent-title">Agent</h2><button class="script-button" id="agent-close" type="button">关闭</button></header>
+<label>文本模型<select id="agent-model"></select></label>
+<p class="agent-status" id="agent-status" role="status">等待运行</p>
+<div class="agent-output" id="agent-output" aria-label="运行结果" aria-live="polite"></div>
+<form id="agent-form">
+<label>输入<textarea id="agent-input" placeholder="输入任务指令…" required></textarea></label>
+<div class="agent-actions" style="margin-top:10px"><button class="script-button" id="agent-stop" type="button" disabled>停止</button><button class="script-button primary" id="agent-run" type="submit">运行</button></div>
+</form>
+</aside>
 </div>
 </div>
 </main>
@@ -1336,17 +1359,99 @@ syncPlayback();
   });
 })();
 </script>
-<dialog class="skill-dialog" id="studio-agent-dialog" aria-labelledby="studio-agent-title">
-<div class="skill-dialog-header">
-<h2 id="studio-agent-title">Agent</h2>
-<form method="dialog"><button class="script-button" type="submit" autofocus>关闭</button></form>
-</div>
-<div class="skill-dialog-content"></div>
-</dialog>
 <script>
-document.getElementById("studio-agent-open").addEventListener("click", () => {
-  document.getElementById("studio-agent-dialog").showModal();
-});
+(() => {
+ const get = id => document.getElementById(id);
+ const panel = get("studio-agent-panel"), trigger = get("studio-agent-open");
+ const select = get("agent-model"), input = get("agent-input"), output = get("agent-output"), status = get("agent-status");
+ const run = get("agent-run"), stop = get("agent-stop");
+ const modelPrefix = "yt-workbench:api-models:v1:", channelPrefix = "yt-workbench:api-channels:v1:";
+ let controller = null;
+ let catalog = new Map();
+ function feedback(message, error = false) { status.textContent = message; status.dataset.error = String(error); }
+ function refreshModels() {
+   const previous = select.value;
+   catalog = new Map();
+   select.replaceChildren(new Option("选择文本模型", ""));
+   try {
+     for (const key of Object.keys(localStorage).filter(k => k.startsWith(modelPrefix))) {
+       const id = key.slice(modelPrefix.length);
+       const records = JSON.parse(localStorage.getItem(key) ?? "[]");
+       const channel = JSON.parse(localStorage.getItem(channelPrefix + id) ?? "null");
+       if (!channel || channel.deleted) continue;
+       for (const model of records) {
+         if (model?.type !== "text" || !model.id) continue;
+         const value = JSON.stringify([id,model.id]);
+         catalog.set(value,{channel, model:model.id});
+         select.append(new Option((channel.name || "未命名渠道") + " · " + model.id,value));
+       }
+     }
+     if (catalog.has(previous)) select.value = previous;
+     else if (catalog.size === 1) select.value = catalog.keys().next().value;
+     if (!catalog.size) feedback("请先在 API 中保存渠道和文本模型");
+   } catch { feedback("无法读取文本模型",true); }
+ }
+ function toggle(open) {
+   panel.hidden = !open;
+   trigger.setAttribute("aria-expanded",String(open));
+   if (open) { refreshModels(); input.focus(); }
+ }
+ trigger.addEventListener("click",()=>toggle(panel.hidden));
+ get("agent-close").addEventListener("click",()=>toggle(false));
+ addEventListener("storage",()=>{if (!panel.hidden && !controller) refreshModels();});
+ addEventListener("hashchange",()=>{if (!panel.hidden && !controller) refreshModels();});
+ stop.addEventListener("click",()=>controller?.abort());
+ function createRequest(channel, model, prompt) {
+   const url = new URL(channel.url);
+   if (!["http:","https:"].includes(url.protocol) || url.username || url.password) throw Error("渠道 URL 无效");
+   url.hash = "";
+   const path = url.pathname.replace(/\/+$/,"").replace(/\/models$/,"");
+   const headers = {"Content-Type":"application/json",Accept:"application/json"};
+   let body;
+   if (channel.type === "anthropic") {
+     url.pathname = (path || "/v1") + "/messages";
+     headers["x-api-key"] = channel.key || "";
+     headers["anthropic-version"] = "2023-06-01";
+     headers["anthropic-dangerous-direct-browser-access"] = "true";
+     body = {model,max_tokens:4096,messages:[{role:"user",content:prompt}]};
+   } else if (channel.type === "gemini") {
+     url.pathname = (path || "/v1beta") + "/models/" + encodeURIComponent(model) + ":generateContent";
+     headers["x-goog-api-key"] = channel.key || "";
+     body = {contents:[{role:"user",parts:[{text:prompt}]}]};
+   } else {
+     url.pathname = (path || "/v1") + "/chat/completions";
+     if (channel.key) headers.Authorization = "Bearer " + channel.key;
+     body = {model,messages:[{role:"user",content:prompt}]};
+   }
+   return {url,headers,body};
+ }
+ get("agent-form").addEventListener("submit",async event=>{
+   event.preventDefault();
+   if (controller) return;
+   refreshModels();
+   const config = catalog.get(select.value);
+   const prompt = input.value.trim();
+   if (!config || !prompt) { feedback("请选择文本模型并输入任务",true); return; }
+   controller = new AbortController();
+   const timeout = setTimeout(()=>controller?.abort(),120000);
+   run.disabled = select.disabled = stop.disabled = true;
+   stop.disabled = false;
+   output.textContent = "";
+   feedback("正在运行…");
+   try {
+     const {url,headers,body} = createRequest(config.channel,config.model,prompt);
+     const response = await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:controller.signal,credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
+     if (!response.ok) throw Error("接口返回 HTTP " + response.status);
+     const data = await response.json();
+     const result = config.channel.type === "anthropic" ? data.content?.filter(part=>part.type==="text").map(part=>part.text).join("\n") :
+       config.channel.type === "gemini" ? data.candidates?.[0]?.content?.parts?.map(part=>part.text || "").join("\n") : data.choices?.[0]?.message?.content;
+     if (typeof result !== "string" || !result.trim()) throw Error("接口未返回文本结果");
+     output.textContent = result;
+     feedback("运行完成");
+   } catch (error) { feedback(error.name==="AbortError"?"运行已停止":error instanceof TypeError?"连接失败 请检查渠道网络和跨域配置":error.message,true); }
+   finally { clearTimeout(timeout); controller=null; run.disabled=select.disabled=false; stop.disabled=true; }
+ });
+})();
 </script>
 </body>
 </html>

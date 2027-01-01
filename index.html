@@ -231,6 +231,7 @@ body:has(.workspace-view:target) .hero{display:none}
 <header class="studio-bar">
 <a class="brand" href="#workspace"><span class="brand-mark" aria-hidden="true">✦</span>YT·漫剧工作台</a>
 <div class="studio-bar-actions">
+<button class="script-button" id="studio-agent-open" type="button" aria-haspopup="dialog" aria-controls="studio-agent-dialog">Agent</button>
 <button class="script-button" id="studio-skills-open" type="button" aria-haspopup="dialog" aria-controls="studio-skills-dialog">内置 Skill</button>
 <a class="button glass studio-back" href="#"><span aria-hidden="true">←</span> 返回起始页</a>
 </div>
@@ -1334,6 +1335,18 @@ syncPlayback();
     }
   });
 })();
+</script>
+<dialog class="skill-dialog" id="studio-agent-dialog" aria-labelledby="studio-agent-title">
+<div class="skill-dialog-header">
+<h2 id="studio-agent-title">Agent</h2>
+<form method="dialog"><button class="script-button" type="submit" autofocus>关闭</button></form>
+</div>
+<div class="skill-dialog-content"></div>
+</dialog>
+<script>
+document.getElementById("studio-agent-open").addEventListener("click", () => {
+  document.getElementById("studio-agent-dialog").showModal();
+});
 </script>
 </body>
 </html>

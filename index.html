@@ -937,6 +937,7 @@ syncPlayback();
       preserveApiDraft();
       renderChannels();
       showChannelMessage("渠道已删除");
+      dispatchEvent(new Event("api-catalog-updated"));
     } catch {
       showChannelMessage("无法删除渠道", true);
     }
@@ -1050,6 +1051,7 @@ syncPlayback();
       renderSavedModels();
       renderChannels();
       showChannelMessage("渠道已保存");
+      dispatchEvent(new Event("api-catalog-updated"));
     } catch (error) {
       showChannelMessage(error.name === "Error" ? error.message : "无法保存渠道", true);
     }
@@ -1097,6 +1099,7 @@ syncPlayback();
       }
       match.type = type;
       localStorage.setItem(key, JSON.stringify(records));
+      dispatchEvent(new Event("api-catalog-updated"));
       savedMessage.dataset.error = "false";
       savedMessage.textContent = "类型已保存";
       for (const button of options.querySelectorAll("button")) {
@@ -1113,6 +1116,7 @@ syncPlayback();
     try {
       const remaining = readSavedModels(key).filter(model => model.id !== id);
       localStorage.setItem(key, JSON.stringify(remaining));
+      dispatchEvent(new Event("api-catalog-updated"));
       if (selectionKey === key) {
         for (const input of models.querySelectorAll("input")) {
           if (input.value === id) input.checked = false;
@@ -1219,8 +1223,11 @@ syncPlayback();
     try {
       const previous = new Map(readSavedModels(selectionKey).map(model => [model.id, model.type]));
       const records = selected.map(id => ({id, type: previous.get(id) ?? ""}));
-      if (selected.length && keyInput.value.trim()) persistChannel(selectionKey.slice(modelStoragePrefix.length));
+      const channelId = selectionKey.slice(modelStoragePrefix.length);
+      const existingChannel = JSON.parse(localStorage.getItem(channelStoragePrefix + channelId) ?? "null");
+      if (selected.length && (keyInput.value.trim() || !existingChannel || existingChannel.deleted)) persistChannel(channelId);
       localStorage.setItem(selectionKey, JSON.stringify(records));
+      dispatchEvent(new Event("api-catalog-updated"));
       renderSavedModels();
       renderChannels();
       showModelMessage("已保存 " + selected.length + " 个模型");
@@ -1444,8 +1451,10 @@ syncPlayback();
      for (const key of Object.keys(localStorage).filter(k => k.startsWith(modelPrefix))) {
        const id = key.slice(modelPrefix.length);
        const records = JSON.parse(localStorage.getItem(key) ?? "[]");
-       const channel = JSON.parse(localStorage.getItem(channelPrefix + id) ?? "null");
-       if (!channel || channel.deleted) continue;
+       const storedChannel = JSON.parse(localStorage.getItem(channelPrefix + id) ?? "null");
+       if (storedChannel?.deleted) continue;
+       const [type,name,origin,path] = JSON.parse(id);
+       const channel = storedChannel || {type,name,url:origin+path,key:""};
        for (const model of records) {
          if (model?.type !== "text" || !model.id) continue;
          const value = JSON.stringify([id,model.id]);
@@ -1456,6 +1465,7 @@ syncPlayback();
      if (catalog.has(previous)) select.value = previous;
      else if (catalog.size === 1) select.value = catalog.keys().next().value;
      if (!catalog.size) feedback("请先在 API 中保存渠道和文本模型");
+     else if (status.textContent === "请先在 API 中保存渠道和文本模型") feedback("等待运行");
    } catch { feedback("无法读取文本模型",true); }
  }
  function toggle(open) {
@@ -1465,6 +1475,7 @@ syncPlayback();
  }
  trigger.addEventListener("click",()=>toggle(panel.hidden));
  get("agent-close").addEventListener("click",()=>toggle(false));
+ addEventListener("api-catalog-updated",()=>{if (!controller) refreshModels();});
  addEventListener("storage",()=>{if (!panel.hidden && !controller) {refreshModels();renderSkillCards();}});
  addEventListener("hashchange",()=>{if (!panel.hidden && !controller) {refreshModels();renderSkillCards();}});
  stop.addEventListener("click",()=>controller?.abort());

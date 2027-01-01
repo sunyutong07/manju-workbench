@@ -243,6 +243,11 @@ body:has(.workspace-view:target) .hero{display:none}
 .agent-selection{display:flex;align-items:center;gap:6px;padding:4px 6px;margin-bottom:4px;color:#d8c2ff;font-size:12px;overflow-wrap:anywhere}
 .agent-selection[hidden],.agent-welcome[hidden]{display:none}
 @media(max-width:900px){.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(91px,17vw,154px) minmax(0,1fr)}.agent-panel{width:min(390px,92vw)}}
+.studio-shell{--agent-width:clamp(320px,28vw,510px)}
+.studio-shell:has(.agent-panel:not([hidden])) .studio-bar{margin-right:var(--agent-width)}
+.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(154px,17vw,244px) minmax(0,1fr) var(--agent-width)}
+.agent-panel{position:fixed;right:0;top:0;bottom:0;width:var(--agent-width);height:100svh;z-index:5}
+@media(max-width:900px){.studio-shell{--agent-width:min(390px,92vw)}.studio-shell:has(.agent-panel:not([hidden])) .studio-bar{margin-right:0}.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(91px,17vw,154px) minmax(0,1fr)}}
 </style>
 </head>
 <body>

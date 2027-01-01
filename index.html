@@ -248,6 +248,24 @@ body:has(.workspace-view:target) .hero{display:none}
 .studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(154px,17vw,244px) minmax(0,1fr) var(--agent-width)}
 .agent-panel{position:fixed;right:0;top:0;bottom:0;width:var(--agent-width);height:100svh;z-index:5}
 @media(max-width:900px){.studio-shell{--agent-width:min(390px,92vw)}.studio-shell:has(.agent-panel:not([hidden])) .studio-bar{margin-right:0}.studio-layout:has(.agent-panel:not([hidden])){grid-template-columns:clamp(91px,17vw,154px) minmax(0,1fr)}}
+/* Shared dropdown theme for current and future workspace controls. */
+select{color-scheme:dark;cursor:pointer;accent-color:#c9aff7}
+select:disabled{cursor:default;opacity:.55}
+select:focus-visible{outline:2px solid #baa0f0;outline-offset:2px}
+select option{background:#21182f;color:#f3eafb}
+select option:checked{background:#44325e;color:#f5eeff}
+@supports(appearance:base-select){
+  select,select::picker(select){appearance:base-select}
+  select{align-items:center;gap:8px;text-overflow:ellipsis}
+  select::picker-icon{color:#d0b9f0;transition:rotate .18s}
+  select:open::picker-icon{rotate:180deg}
+  select::picker(select){color-scheme:dark;background:linear-gradient(145deg,#2a203b,#171120);color:#f3eafb;border:1px solid #d9bcff48;border-radius:12px;box-shadow:0 16px 40px #06030ab0,inset 0 1px #ffffff14;padding:5px;margin-block:5px;max-height:min(320px,45vh);overflow:auto;scrollbar-width:thin}
+  select option{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:7px;background:transparent;color:#e6dbf3;white-space:normal;overflow-wrap:anywhere;font:inherit}
+  select option:hover,select option:focus-visible{background:#d8bdff22;color:#fff;outline:none}
+  select option:checked{background:#bda0f52c;color:#f8f0ff}
+  select option::checkmark{order:1;margin-left:auto;color:#d8c1ff}
+  select option:disabled{opacity:.5}
+}
 </style>
 </head>
 <body>

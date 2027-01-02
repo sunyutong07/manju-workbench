@@ -370,6 +370,7 @@ select option:checked{background:#44325e;color:#f5eeff}
 <button class="script-button" type="button" id="script-import">导入文本</button>
 <input type="file" id="script-file" accept=".txt,.md,.text,text/plain,text/markdown" hidden>
 <button class="script-button primary" type="submit" form="script-editor" disabled>保存剧本</button>
+<button class="script-button" id="script-generate" type="button" disabled>生成剧本</button>
 </div>
 </header>
 <div class="script-workspace">
@@ -757,6 +758,7 @@ syncPlayback();
   function loadEditor(entry) {
     form.hidden = false;
     saveButton.disabled = false;
+    document.getElementById("script-generate").disabled = false;
     name.value = entry.name;
     episodes = Array.isArray(entry.episodes) && entry.episodes.length ? [...entry.episodes] : [entry.body ?? ""];
     activeEpisode = Number.isInteger(entry.activeEpisode) && entry.activeEpisode >= 0 && entry.activeEpisode < episodes.length ? entry.activeEpisode : 0;
@@ -1921,12 +1923,19 @@ syncPlayback();
    }
  });
 
+ get("script-generate").addEventListener("click", () => {
+   if (panel.hidden) toggle(true);
+   if (controller) return;
+   const task = new SubmitEvent("submit", {cancelable:true, submitter:get("script-generate")});
+   get("agent-form").dispatchEvent(task);
+ });
  get("agent-form").addEventListener("submit",async event=>{
    event.preventDefault();
    if (controller) return;
    refreshModels();
    const config = catalog.get(select.value);
-   const prompt = input.value.trim();
+   const directScript = event.submitter === get("script-generate");
+   const prompt = directScript ? "根据当前分集的已有内容拟定剧本方案，确认后生成故事设定、分集大纲和剧本正文。" : input.value.trim();
    if (!config || !prompt) { feedback("请选择文本模型并输入任务",true); return; }
    if (config.channelDeleted) { feedback("该模型的渠道已删除 请在 API 中重新保存渠道后再运行",true); return; }
    const selectedEpisode = {};
@@ -1941,13 +1950,14 @@ syncPlayback();
    output.textContent = "";
    get("agent-welcome").hidden = true;
    get("agent-message").textContent = prompt;
-   input.value = "";
+   if (!directScript) input.value = "";
    get("agent-log").replaceChildren();
    try {
      const skills = readRecords("yt-workbench:skills:v1");
      const available = [...targets].map(([id,name])=>({id,name,skills:skills.filter(s=>s.module===id).map(s=>s.name)}));
      addLog("正在识别目标模块");
-     const route = preferredSkill ? JSON.stringify({module:preferredSkill.module,title:prompt.slice(0,60)}) : await askModel(config, "你是漫剧工作台任务路由器。根据用户指令选一个最适合的目标模块。仅返回 JSON 对象，字段 module 为模块 id，title 为简洁中文任务标题。不要执行任务或返回其他内容。模块列表："+JSON.stringify(available)+"。当前模块："+(location.hash.slice(1)||"workspace")+"。用户指令："+JSON.stringify(prompt));
+     const selectedSkill = directScript && preferredSkill?.module !== "script" ? null : preferredSkill;
+     const route = directScript ? JSON.stringify({module:"script"}) : selectedSkill ? JSON.stringify({module:selectedSkill.module,title:prompt.slice(0,60)}) : await askModel(config, "你是漫剧工作台任务路由器。根据用户指令选一个最适合的目标模块。仅返回 JSON 对象，字段 module 为模块 id，title 为简洁中文任务标题。不要执行任务或返回其他内容。模块列表："+JSON.stringify(available)+"。当前模块："+(location.hash.slice(1)||"workspace")+"。用户指令："+JSON.stringify(prompt));
      let parsed;
      try { parsed = JSON.parse(route.trim().replace(/^```(?:json)?\s*|\s*```$/gi,"")); }
      catch { throw Error("模型未返回有效的模块识别结果"); }
@@ -1955,7 +1965,7 @@ syncPlayback();
      if (!targets.has(module)) throw Error("未识别到有效目标模块");
      const target = targets.get(module);
      addLog("已识别模块 "+target);
-     const assigned = skills.filter(skill=>skill.module===module && (!preferredSkill || skill.id===preferredSkill.id) && typeof skill.source==="string" && skill.source.trim());
+     const assigned = skills.filter(skill=>skill.module===module && (!selectedSkill || skill.id===selectedSkill.id) && typeof skill.source==="string" && skill.source.trim());
      if (!assigned.length) throw Error("请先在内置 Skill 中为"+target+"关联技能");
      addLog("已调用 Skill "+assigned.map(skill=>skill.name).join("、"));
      const instructions = assigned.map(skill=>"技能名称："+skill.name+"\n"+skill.source).join("\n\n");

@@ -240,8 +240,6 @@ body:has(.workspace-view:target) .hero{display:none}
 .agent-composer textarea:focus{outline:none}
 .agent-composer textarea::placeholder{color:#ad9dbd;opacity:1}
 .agent-actions{margin-top:7px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.agent-model-control{flex:1;min-width:95px;max-width:100%}
-.agent-model-control select{font-size:12px;padding:7px}
 .agent-send{width:36px;height:36px;border-radius:50%;padding:0;font-size:19px}
 .agent-selection{display:flex;align-items:center;gap:6px;padding:4px 6px;margin-bottom:4px;color:#d8c2ff;font-size:12px;overflow-wrap:anywhere}
 .agent-selection[hidden],.agent-welcome[hidden]{display:none}
@@ -270,6 +268,21 @@ select option:checked{background:#44325e;color:#f5eeff}
   select option:disabled{opacity:.5}
 }
 .agent-history{display:grid;gap:8px;margin-bottom:10px}.agent-history:empty,#agent-persistence:empty{display:none}
+.agent-actions{justify-content:flex-end}
+.agent-tools{display:flex;align-items:center;gap:6px;margin-right:auto;min-width:0}
+.agent-skill-tool{position:relative}
+.agent-skill-tool summary,.agent-panel .agent-model-tool{display:inline-flex;align-items:center;gap:5px;width:auto;min-width:0;padding:6px 8px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:12px;color:#d8cce7;cursor:pointer;white-space:nowrap}
+.agent-skill-tool summary{list-style:none;background:transparent}
+.agent-skill-tool summary::-webkit-details-marker{display:none}
+.agent-skill-tool summary:hover,.agent-skill-tool[open] summary,.agent-panel .agent-model-tool:hover{background:#ffffff14}
+.agent-skill-tool summary span{color:#b4a8c3;font-size:15px}
+.agent-panel .agent-model-tool{background:#ffffff0d}
+.agent-model-tool::picker-icon{display:none}
+.agent-model-tool::picker(select){min-width:min(240px,85vw)}
+.agent-model-tool button{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:inherit;font:inherit}
+.agent-model-icon{color:#78d2f3;font-size:15px}
+.agent-tool-popup{position:absolute;bottom:calc(100% + 9px);left:0;width:min(260px,70vw);max-height:42vh;overflow:auto;padding:7px;border:1px solid #d9bcff48;border-radius:12px;background:#21182f;box-shadow:0 12px 30px #08050eb0;z-index:2}
+#agent-stop:disabled{display:none}
 </style>
 </head>
 <body>
@@ -480,7 +493,17 @@ select option:checked{background:#44325e;color:#f5eeff}
 <form id="agent-form" class="agent-composer">
 <div class="agent-selection" id="agent-selected" hidden><span id="agent-selected-name"></span><button class="script-button" id="agent-clear-skill" type="button" aria-label="取消选择 Skill">×</button></div>
 <textarea id="agent-input" placeholder="输入任务指令…" aria-label="任务指令" required></textarea>
-<div class="agent-actions"><label class="agent-model-control"><select id="agent-model" aria-label="文本模型"></select></label><button class="script-button" id="agent-stop" type="button" disabled>停止</button><button class="script-button primary agent-send" id="agent-run" type="submit" aria-label="发送任务">↑</button></div>
+<div class="agent-actions">
+<div class="agent-tools">
+<details class="agent-skill-tool" id="agent-skill-tool">
+<summary><span aria-hidden="true">⚒</span>技能</summary>
+<div class="agent-tool-popup agent-skill-grid" id="agent-tool-skills"></div>
+</details>
+<select class="agent-model-tool" id="agent-model" aria-label="文本模型"><button type="button"><span aria-hidden="true" class="agent-model-icon">▣</span>模型</button></select>
+</div>
+<button class="script-button" id="agent-stop" type="button" disabled>停止</button>
+<button class="script-button primary agent-send" id="agent-run" type="submit" aria-label="发送任务">↑</button>
+</div>
 </form>
 </aside>
 </div>
@@ -1455,7 +1478,9 @@ syncPlayback();
  function refreshModels() {
    const previous = select.value;
    catalog = new Map();
+   const toolbarButton = select.querySelector("button");
    select.replaceChildren(new Option("选择文本模型", ""));
+   if (toolbarButton) select.prepend(toolbarButton);
    try {
      for (const key of Object.keys(localStorage).filter(k => k.startsWith(modelPrefix))) {
        const id = key.slice(modelPrefix.length);
@@ -1559,28 +1584,30 @@ syncPlayback();
    get("agent-selected").hidden = !skill;
    get("agent-selected-name").textContent = skill ? skill.name : "";
    saveSession();
-   for (const button of get("agent-skill-grid").querySelectorAll("button")) {
+   for (const button of panel.querySelectorAll(".agent-skill")) {
      button.setAttribute("aria-pressed",String(button.dataset.skillId===skill?.id));
    }
  }
  function renderSkillCards() {
-   const grid=get("agent-skill-grid");
-   grid.replaceChildren();
+   const grids=[get("agent-skill-grid"),get("agent-tool-skills")];
+   for (const grid of grids) grid.replaceChildren();
    try {
      const records=readRecords("yt-workbench:skills:v1").filter(s=>targets.has(s.module));
      if (!records.some(s=>s.id===preferredSkill?.id)) selectSkill(null);
      const current=location.hash.slice(1);
      records.sort((a,b)=>Number(b.module===current)-Number(a.module===current));
+     for (const grid of grids) {
      for (const skill of records) {
        const button=document.createElement("button");
        button.type="button"; button.className="agent-skill"; button.dataset.skillId=skill.id;
        button.setAttribute("aria-pressed",String(skill.id===preferredSkill?.id));
        button.textContent=skill.name;
        const caption=document.createElement("small"); caption.textContent=targets.get(skill.module); button.append(caption);
-       button.addEventListener("click",()=>{selectSkill(skill);input.focus()});
+       button.addEventListener("click",()=>{selectSkill(skill);get("agent-skill-tool").open=false;input.focus()});
        grid.append(button);
      }
      if (!records.length) {const empty=document.createElement("p");empty.className="studio-note";empty.textContent="暂无已关联 Skill";grid.append(empty)}
+     }
    }catch{feedback("无法读取 Skill 配置",true)}
  }
  get("agent-all-skills").addEventListener("click",()=>get("studio-skills-open").click());

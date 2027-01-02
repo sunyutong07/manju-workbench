@@ -293,6 +293,7 @@ select option:checked{background:#44325e;color:#f5eeff}
 .script-section-panel{display:grid;gap:8px;padding-top:4px}
 .script-section-panel[hidden]{display:none}
 .agent-result-archive{margin-bottom:8px}.agent-result-archive .agent-records{margin:10px 0 0}
+.agent-confirm{align-self:flex-start;margin:0 14px 8px}.agent-confirm[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -516,6 +517,7 @@ select option:checked{background:#44325e;color:#f5eeff}
 <div class="agent-output" id="agent-output" aria-label="运行结果" aria-live="polite"></div>
 </div>
 <p class="agent-status" id="agent-persistence" role="status"></p>
+<button class="script-button primary agent-confirm" type="button" id="agent-confirm-script" hidden>确认方案并生成正文</button>
 <p class="agent-status" id="agent-status" role="status">等待运行</p>
 <form id="agent-form" class="agent-composer">
 <div class="agent-selection" id="agent-selected" hidden><span id="agent-selected-name"></span><button class="script-button" id="agent-clear-skill" type="button" aria-label="取消选择 Skill">×</button></div>
@@ -760,7 +762,7 @@ syncPlayback();
     activeEpisode = Number.isInteger(entry.activeEpisode) && entry.activeEpisode >= 0 && entry.activeEpisode < episodes.length ? entry.activeEpisode : 0;
     episodeDetails = normalizeEpisodeDetails(entry.episodeDetails, entry);
     showEpisodeFields();
-    current = {id: entry.id, name: name.value, episodes: [...episodes], episodeDetails: [...episodeDetails], activeEpisode};
+    current = {id: entry.id, draftId: entry.id ? null : (entry.draftId ?? crypto.randomUUID()), name: name.value, episodes: [...episodes], episodeDetails: [...episodeDetails], activeEpisode};
     renderEpisodes();
     syncCloseGuard();
   }
@@ -832,6 +834,62 @@ syncPlayback();
       showStatus("保存失败，请检查浏览器的本地存储是否可用或空间是否充足。", true);
     }
   }
+
+  addEventListener("agent-script-target", event => {
+    if (form.hidden) return;
+    syncEpisodeFields();
+    event.detail.target = {
+      id: current.id, draftId: current.draftId, index: activeEpisode,
+      name: name.value, body: body.value, originalBody: current.episodes[activeEpisode] ?? "",
+      setting: setting.value, outline: outline.value
+    };
+  });
+
+  addEventListener("agent-script-write", event => {
+    const {target, text} = event.detail;
+    try {
+      const sameEditor = !form.hidden && (target.id ? current.id === target.id : current.draftId === target.draftId && !current.id);
+      if (sameEditor) {
+        syncEpisodeFields();
+        if (episodes[target.index] !== target.body) throw Error("该集正文已修改，生成内容已保留在 Agent");
+      }
+      if (target.id) {
+        const entries = storageContents();
+        const record = entries.find(item=>item.id===target.id);
+        if (!record) throw Error("目标剧本已不存在，生成内容已保留在 Agent");
+        const stored = Array.isArray(record.episodes) && record.episodes.length ? [...record.episodes] : [record.body ?? ""];
+        if (target.index < stored.length && stored[target.index] !== target.originalBody && stored[target.index] !== target.body) {
+          throw Error("该集已有更新，生成内容已保留在 Agent");
+        }
+        if (target.index >= stored.length) {
+          if (!sameEditor || target.index >= episodes.length) throw Error("目标分集尚未保存，生成内容已保留在 Agent");
+          stored.push(...episodes.slice(stored.length,target.index+1));
+          record.episodeDetails = normalizeEpisodeDetails(record.episodeDetails, record);
+          for (let index=0; index<stored.length; index++) {
+            if (index >= current.episodes.length) record.episodeDetails[index] = episodeDetails[index];
+          }
+        }
+        stored[target.index] = text;
+        record.episodes = stored;
+        record.body = stored[0];
+        record.updatedAt = Date.now();
+        localStorage.setItem(storageKey, JSON.stringify(entries));
+        if (sameEditor) current.episodes = [...stored];
+        renderLibrary(storageContents());
+      } else if (!sameEditor) {
+        throw Error("请返回发起任务的剧本草稿，生成内容已保留在 Agent");
+      }
+      if (sameEditor) {
+        episodes[target.index] = text;
+        showEpisodeFields();
+        if (activeEpisode === target.index) setEpisodeTab("body");
+        if (!persistScriptDraft() && !target.id) throw Error("正文已填入，但本地草稿保存失败");
+      }
+      event.detail.saved = true;
+    } catch (error) {
+      event.detail.error = error.message;
+    }
+  });
 
   function readText(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -1618,6 +1676,8 @@ syncPlayback();
  const agentSessionKey = "yt-workbench:agent-session:v1";
  let history = [];
  let restoring = true;
+ let pendingScript = null;
+ const confirmScript = get("agent-confirm-script");
  function feedback(message, error = false) { status.textContent = message; status.dataset.error = String(error); saveSession(); }
  function updateCurrentModel() {
    get("agent-current-model").textContent = catalog.get(select.value)?.model || "未选择";
@@ -1761,6 +1821,7 @@ syncPlayback();
  get("agent-new").addEventListener("click",()=>{
    if(controller)return;
    archiveCurrent();
+   setPendingScript(null);
    input.value="";output.textContent="";get("agent-message").textContent="";get("agent-log").replaceChildren();
    get("agent-welcome").hidden=false;selectSkill(null);renderSkillCards();feedback("等待运行");input.focus();
  });
@@ -1770,22 +1831,7 @@ syncPlayback();
 
  function saveResult(record) {
    const records = readRecords(resultKey);
-   const scriptKey = "yt-workbench:scripts:v1";
-   const previousScripts = localStorage.getItem(scriptKey);
-   if (record.module === "script") {
-     const scripts = readRecords(scriptKey);
-     localStorage.setItem(scriptKey,JSON.stringify([{id:record.id,name:record.title.slice(0,120),body:record.content,updatedAt:record.createdAt},...scripts]));
-   }
-   try {
-     localStorage.setItem(resultKey,JSON.stringify([record,...records]));
-   } catch (error) {
-     if (record.module === "script") {
-       if (previousScripts === null) localStorage.removeItem(scriptKey);
-       else localStorage.setItem(scriptKey,previousScripts);
-     }
-     throw error;
-   }
-   if (record.module === "script") dispatchEvent(new StorageEvent("storage",{key:scriptKey}));
+   localStorage.setItem(resultKey,JSON.stringify([record,...records]));
    renderResults();
  }
  async function askModel(config,prompt) {
@@ -1800,6 +1846,48 @@ syncPlayback();
  }
  try { renderResults(); } catch { feedback("无法读取生成记录",true); }
  addEventListener("storage",event=>{if(event.key===resultKey || event.key===null) {try{renderResults()}catch{feedback("无法读取生成记录",true)}}});
+ function setPendingScript(task) {
+   pendingScript = task;
+   confirmScript.hidden = !task;
+   saveSession();
+ }
+
+ function scriptContext(target) {
+   return JSON.stringify({剧本名称:target.name,分集:target.index+1,故事设定:target.setting,分集大纲:target.outline,原有正文:target.body});
+ }
+
+ confirmScript.addEventListener("click", async () => {
+   if (controller || !pendingScript) return;
+   refreshModels();
+   const task = pendingScript;
+   const config = catalog.get(task.model);
+   if (!config || config.channelDeleted) { feedback("方案所用模型不可用 请重新发起任务",true); return; }
+   archiveCurrent();
+   controller = new AbortController();
+   const timeout = setTimeout(()=>controller?.abort(),180000);
+   run.disabled = select.disabled = confirmScript.disabled = get("agent-new").disabled = true;
+   stop.disabled = false;
+   try {
+     addLog("已确认方案 正在生成第 "+(task.target.index+1)+" 集正文");
+     const text = await askModel(config,"用户已明确确认方案。根据原指令、分集资料、确认方案和 Skill 直接生成最终剧本，只输出正文。不要再次询问确认，不要输出方案、过程或解释。\n原指令："+JSON.stringify(task.prompt)+"\n分集资料："+scriptContext(task.target)+"\n已确认方案：\n"+task.plan+"\nSkill：\n"+task.instructions);
+     controller.signal.throwIfAborted();
+     output.textContent = text;
+     const write = {target:task.target,text,saved:false};
+     dispatchEvent(new CustomEvent("agent-script-write",{detail:write}));
+     if (!write.saved) throw Error(write.error || "无法写入目标分集");
+     setPendingScript(null);
+     addLog("已写入第 "+(task.target.index+1)+" 集剧本正文");
+     feedback("运行完成");
+   } catch(error) {
+     const message = error.name==="AbortError" ? "运行已停止" : error.message;
+     addLog(message); feedback(message,true);
+   } finally {
+     clearTimeout(timeout); controller=null;
+     run.disabled=select.disabled=confirmScript.disabled=get("agent-new").disabled=false;
+     stop.disabled=true; saveSession();
+   }
+ });
+
  get("agent-form").addEventListener("submit",async event=>{
    event.preventDefault();
    if (controller) return;
@@ -1808,7 +1896,10 @@ syncPlayback();
    const prompt = input.value.trim();
    if (!config || !prompt) { feedback("请选择文本模型并输入任务",true); return; }
    if (config.channelDeleted) { feedback("该模型的渠道已删除 请在 API 中重新保存渠道后再运行",true); return; }
+   const selectedEpisode = {};
+   dispatchEvent(new CustomEvent("agent-script-target",{detail:selectedEpisode}));
    archiveCurrent();
+   setPendingScript(null);
    controller = new AbortController();
    const timeout = setTimeout(()=>controller?.abort(),180000);
    run.disabled = select.disabled = true;
@@ -1834,6 +1925,16 @@ syncPlayback();
      if (!assigned.length) throw Error("请先在内置 Skill 中为"+target+"关联技能");
      addLog("已调用 Skill "+assigned.map(skill=>skill.name).join("、"));
      const instructions = assigned.map(skill=>"技能名称："+skill.name+"\n"+skill.source).join("\n\n");
+     if (module === "script") {
+       if (!selectedEpisode.target) throw Error("请先在剧本页打开目标分集");
+       addLog("正在为第 "+(selectedEpisode.target.index+1)+" 集拟定方案");
+       const plan = await askModel(config,"根据用户指令、分集资料和 Skill 拟定剧本创作方案。输出简明方案供确认，暂不生成剧本正文。"+JSON.stringify(prompt)+"\n分集资料："+scriptContext(selectedEpisode.target)+"\nSkill：\n"+instructions);
+       controller.signal.throwIfAborted();
+       output.textContent = plan;
+       setPendingScript({target:selectedEpisode.target,prompt,plan,instructions,model:select.value});
+       addLog("等待确认方案");
+       return;
+     }
      addLog("正在使用 "+config.model+" 执行任务");
      const result = await askModel(config,"你是漫剧工作台的"+target+"模块执行助手。请按照以下 Skill 文本规则完成用户任务，输出完整可直接使用的成果。Skill 是文本工作指引，不能调用本地程序、读取文件或执行外部工具。用户指令："+JSON.stringify(prompt)+"\n\nSkill 内容：\n"+instructions);
      controller.signal.throwIfAborted();
@@ -1857,7 +1958,7 @@ syncPlayback();
        model: select.value, draft: input.value, message: get("agent-message").textContent,
        output: output.textContent, logs: [...get("agent-log").children].map(line=>line.textContent),
        status: status.textContent, error: status.dataset.error==="true", running: !!controller,
-       open: !panel.hidden, skillId: preferredSkill?.id ?? null, history
+       open: !panel.hidden, skillId: preferredSkill?.id ?? null, pendingScript, history
      }));
    } catch {
      get("agent-persistence").textContent="会话保存失败 请检查本地存储";
@@ -1890,6 +1991,7 @@ syncPlayback();
      refreshModels();
      if (!state) return;
      history=Array.isArray(state.history)?state.history:[];
+     if (state.pendingScript?.target && state.pendingScript.plan) setPendingScript(state.pendingScript);
      renderHistory();
      if(catalog.has(state.model))select.value=state.model;
      updateCurrentModel();

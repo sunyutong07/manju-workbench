@@ -772,6 +772,7 @@ syncPlayback();
       loadEditor(entry);
       renderLibrary(entries);
       showStatus("已保存到本机");
+      return entry;
     } catch {
       showStatus("保存失败，请检查浏览器的本地存储是否可用或空间是否充足。", true);
     }
@@ -848,13 +849,41 @@ syncPlayback();
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
+  function writeGeneratedEpisode(episode, text) {
+    const entries = storageContents();
+    const target = entries.find(entry => entry.id === episode.id);
+    if (!target) throw Error("目标分集已不存在，生成内容仍可在 Agent 中查看");
+    if (target.body !== episode.body || (current.id === episode.id && body.value !== episode.body)) {
+      throw Error("生成期间正文已修改，生成内容保留在 Agent 中");
+    }
+    target.body = text;
+    target.updatedAt = Date.now();
+    localStorage.setItem(storageKey, JSON.stringify(entries));
+    if (current.id === episode.id) {
+      body.value = text;
+      current.body = text;
+      setTab("body");
+      updateScriptStats();
+      syncCloseGuard();
+      showStatus("生成正文已写入当前分集");
+    }
+    renderLibrary(storageContents());
+  }
+
   for (const button of document.querySelectorAll("[data-script-agent]")) button.addEventListener("click",()=>{
     const kind=button.dataset.scriptAgent;
+    if (kind==="generate" && form.hidden) { showStatus("请先打开或新建分集", true); return; }
+    if (kind==="generate" && document.getElementById("agent-run").disabled) { showStatus("Agent 正在运行，请稍后再试", true); return; }
     const context=[["目标时长",duration.value+" 秒"],["剧本名称",name.value],["故事设定",setting.value],["分集大纲",outline.value],["剧本正文",body.value]]
       .filter(([,text])=>text.trim()).map(([label,text])=>label+"\n"+text).join("\n\n");
-    const prompts={generate:"请生成本集漫剧剧本。",review:"请审核本集剧本的节奏、人物动机、情节连贯性和可拍摄性，输出修改建议。",assets:"请从本集剧本中提取人物、场景和关键道具，标注对应情节。"};
+    const prompts={generate:"根据故事设定、分集大纲和目标时长生成本集完整剧本。只输出剧本正文。",review:"请审核本集剧本的节奏、人物动机、情节连贯性和可拍摄性，输出修改建议。",assets:"请从本集剧本中提取人物、场景和关键道具，标注对应情节。"};
     dispatchEvent(new CustomEvent("script-agent-task",{detail:{
-      kind, prompt:[prompts[kind],context].filter(Boolean).join("\n\n")
+      kind, prompt:[prompts[kind],context].filter(Boolean).join("\n\n"),
+      prepare: kind==="generate" ? ()=>{
+        const episode=saveScript(new Event("submit"));
+        if (!episode) throw Error("无法保存目标分集");
+        return text=>writeGeneratedEpisode(episode,text);
+      } : null
     }}));
   });
 
@@ -1744,20 +1773,20 @@ syncPlayback();
    const records = readRecords(resultKey);
    const scriptKey = "yt-workbench:scripts:v1";
    const previousScripts = localStorage.getItem(scriptKey);
-   if (record.module === "script" && record.kind !== "review") {
+   if (record.module === "script" && !["review","generate"].includes(record.kind)) {
      const scripts = readRecords(scriptKey);
      localStorage.setItem(scriptKey,JSON.stringify([{id:record.id,name:record.title.slice(0,120),body:record.content,updatedAt:record.createdAt},...scripts]));
    }
    try {
      localStorage.setItem(resultKey,JSON.stringify([record,...records]));
    } catch (error) {
-     if (record.module === "script" && record.kind !== "review") {
+     if (record.module === "script" && !["review","generate"].includes(record.kind)) {
        if (previousScripts === null) localStorage.removeItem(scriptKey);
        else localStorage.setItem(scriptKey,previousScripts);
      }
      throw error;
    }
-   if (record.module === "script" && record.kind !== "review") dispatchEvent(new StorageEvent("storage",{key:scriptKey}));
+   if (record.module === "script" && !["review","generate"].includes(record.kind)) dispatchEvent(new StorageEvent("storage",{key:scriptKey}));
    renderResults();
  }
  async function askModel(config,prompt) {
@@ -1776,10 +1805,11 @@ syncPlayback();
  addEventListener("script-agent-task",event=>{
    if(controller)return;
    toggle(true);
-   scriptTask={kind:event.detail.kind};
+   scriptTask={kind:event.detail.kind,prepare:event.detail.prepare};
    input.value=event.detail.prompt;
    saveSession();
    input.focus();
+   if (scriptTask.kind==="generate") get("agent-form").requestSubmit();
  });
  get("agent-form").addEventListener("submit",async event=>{
    event.preventDefault();
@@ -1816,6 +1846,8 @@ syncPlayback();
      const assigned = skills.filter(skill=>skill.module===module && (task || !preferredSkill || skill.id===preferredSkill.id) && typeof skill.source==="string" && skill.source.trim());
      if (!assigned.length) throw Error("请先在内置 Skill 中为"+target+"关联技能");
      addLog("已调用 Skill "+assigned.map(skill=>skill.name).join("、"));
+     const commitEpisode = task?.kind==="generate" ? task.prepare?.() : null;
+     if (task?.kind==="generate" && !commitEpisode) throw Error("请在目标分集中重新点击生成剧本");
      const instructions = assigned.map(skill=>"技能名称："+skill.name+"\n"+skill.source).join("\n\n");
      addLog("正在使用 "+config.model+" 执行任务");
      const result = await askModel(config,"你是漫剧工作台的"+target+"模块执行助手。请按照以下 Skill 文本规则完成用户任务，输出完整可直接使用的成果。Skill 是文本工作指引，不能调用本地程序、读取文件或执行外部工具。用户指令："+JSON.stringify(prompt)+"\n\nSkill 内容：\n"+instructions);
@@ -1823,6 +1855,7 @@ syncPlayback();
      output.textContent = result;
      addLog("正在保存生成结果");
      const title = typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim().slice(0,120) : target+"生成结果";
+     if (commitEpisode) commitEpisode(result);
      saveResult({id:crypto.randomUUID(),module,title,kind:task?.kind,content:result,model:config.model,skills:assigned.map(s=>s.name),createdAt:Date.now()});
      addLog("已保存至"+target);
      location.hash = module;
@@ -1878,7 +1911,7 @@ syncPlayback();
      if(catalog.has(state.model))select.value=state.model;
      updateCurrentModel();
      input.value=state.draft??"";
-     if (["generate","review","assets"].includes(state.scriptTask?.kind)) scriptTask=state.scriptTask;
+     if (["review","assets"].includes(state.scriptTask?.kind)) scriptTask=state.scriptTask;
      get("agent-message").textContent=state.message??"";
      output.textContent=state.output??"";
      for(const entry of state.logs??[]){

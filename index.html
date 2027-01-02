@@ -288,6 +288,10 @@ select option:checked{background:#44325e;color:#f5eeff}
 .agent-composer-meta span:first-child{min-width:0;overflow-wrap:anywhere}
 .agent-composer-meta strong{color:#ddd0ef;font-weight:500}
 .script-episode-header{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:10px}.script-episode-header h3{margin:0}.script-episode-header button{min-height:27px;padding:1px 7px;font-size:16px}.script-episode-list{display:grid;gap:5px;list-style:none;margin:0;padding:0}
+.script-section-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.script-section-tabs button[aria-pressed=true]{background:#b894f82c;border-color:#d8baff70}
+.script-section-panel{display:grid;gap:8px;padding-top:4px}
+.script-section-panel[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -377,8 +381,23 @@ select option:checked{background:#44325e;color:#f5eeff}
 <div class="script-document">
 <label class="script-label" for="script-name">剧本名称</label>
 <input class="script-input" id="script-name" maxlength="120" placeholder="未命名剧本" autocomplete="off">
+<div class="script-section-tabs" role="group" aria-label="分集内容">
+<button class="script-button" type="button" data-episode-tab="setting" aria-controls="script-panel-setting" aria-pressed="false">故事设定</button>
+<button class="script-button" type="button" data-episode-tab="outline" aria-controls="script-panel-outline" aria-pressed="false">分集大纲</button>
+<button class="script-button" type="button" data-episode-tab="body" aria-controls="script-panel-body" aria-pressed="true">剧本正文</button>
+</div>
+<div class="script-section-panel" id="script-panel-setting" hidden>
+<label class="script-label" for="script-setting">故事设定</label>
+<textarea class="script-body" id="script-setting" placeholder="填写本集的故事设定。"></textarea>
+</div>
+<div class="script-section-panel" id="script-panel-outline" hidden>
+<label class="script-label" for="script-outline">分集大纲</label>
+<textarea class="script-body" id="script-outline" placeholder="填写本集的情节大纲。"></textarea>
+</div>
+<div class="script-section-panel" id="script-panel-body">
 <label class="script-label" for="script-body">剧本正文</label>
 <textarea class="script-body" id="script-body" placeholder="在此编写或粘贴剧本正文。"></textarea>
+</div>
 </div>
 </form>
 <p class="script-status" id="script-status" role="status"></p>
@@ -592,7 +611,47 @@ syncPlayback();
 
   const episodeList = document.getElementById("script-episode-list");
   const episodeEmpty = document.getElementById("script-episode-empty");
-  let current = {id: null, name: "", episodes: []};
+  const setting = document.getElementById("script-setting");
+  const outline = document.getElementById("script-outline");
+  const episodeFields = {setting, outline, body};
+  const tabs = [...form.querySelectorAll("[data-episode-tab]")];
+  let episodeDetails = [];
+  let activeTab = "body";
+
+  function setEpisodeTab(tabName) {
+    if (!Object.hasOwn(episodeFields, tabName)) return;
+    activeTab = tabName;
+    for (const tab of tabs) {
+      const selected = tab.dataset.episodeTab === tabName;
+      tab.setAttribute("aria-pressed", String(selected));
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+    }
+  }
+
+  for (const tab of tabs) tab.addEventListener("click", () => {
+    setEpisodeTab(tab.dataset.episodeTab);
+    syncCloseGuard();
+  });
+
+  function syncEpisodeFields() {
+    episodes[activeEpisode] = body.value;
+    episodeDetails[activeEpisode] = {setting: setting.value, outline: outline.value};
+  }
+
+  function showEpisodeFields() {
+    body.value = episodes[activeEpisode] ?? "";
+    setting.value = episodeDetails[activeEpisode]?.setting ?? "";
+    outline.value = episodeDetails[activeEpisode]?.outline ?? "";
+  }
+
+  function normalizeEpisodeDetails(details, legacy) {
+    return episodes.map((_, index) => {
+      const source = details?.[index] ?? (index === 0 ? legacy : null);
+      return {setting: source?.setting ?? "", outline: source?.outline ?? ""};
+    });
+  }
+
+  let current = {id: null, name: "", episodes: [], episodeDetails: []};
   let episodes = [];
   let activeEpisode = 0;
 
@@ -613,9 +672,9 @@ syncPlayback();
       button.className = "script-item";
       button.textContent = "第 " + (index + 1) + " 集";
       button.addEventListener("click", () => {
-        episodes[activeEpisode] = body.value;
+        syncEpisodeFields();
         activeEpisode = index;
-        body.value = episodes[index];
+        showEpisodeFields();
         syncCloseGuard();
         markActiveEpisode();
       });
@@ -629,15 +688,15 @@ syncPlayback();
     importRequest++;
     if (form.hidden) loadEditor({id: null, name: "", body: ""});
     else {
-      episodes[activeEpisode] = body.value;
+      syncEpisodeFields();
       activeEpisode = episodes.length;
       episodes.push("");
-      body.value = "";
+      showEpisodeFields();
       syncCloseGuard();
       renderEpisodes();
     }
     showStatus("已新建第 " + (activeEpisode + 1) + " 集");
-    body.focus();
+    episodeFields[activeTab].focus();
   });
   let importRequest = 0;
   let beforeUnloadActive = false;
@@ -655,7 +714,12 @@ syncPlayback();
 
   function isDirty() {
     return name.value !== current.name || episodes.length !== current.episodes.length ||
-      episodes.some((text, index) => (index === activeEpisode ? body.value : text) !== current.episodes[index]);
+      episodes.some((text, index) => {
+        const fields = index === activeEpisode ? {setting: setting.value, outline: outline.value} : episodeDetails[index];
+        const original = current.episodeDetails[index];
+        return (index === activeEpisode ? body.value : text) !== current.episodes[index] ||
+          (fields?.setting ?? "") !== (original?.setting ?? "") || (fields?.outline ?? "") !== (original?.outline ?? "");
+      });
   }
 
   function preventClose(event) {
@@ -668,7 +732,7 @@ syncPlayback();
     if (form.hidden) return true;
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        original: current, name: name.value, body: body.value, episodes, activeEpisode
+        original: current, name: name.value, body: body.value, episodes, episodeDetails, activeEpisode, activeTab
       }));
       return true;
     } catch {
@@ -677,7 +741,7 @@ syncPlayback();
   }
 
   function syncCloseGuard() {
-    if (!form.hidden) episodes[activeEpisode] = body.value;
+    if (!form.hidden) syncEpisodeFields();
     const draftSaved = persistScriptDraft();
     const needsGuard = isDirty() && !draftSaved;
     if (needsGuard === beforeUnloadActive) return;
@@ -692,8 +756,9 @@ syncPlayback();
     name.value = entry.name;
     episodes = Array.isArray(entry.episodes) && entry.episodes.length ? [...entry.episodes] : [entry.body ?? ""];
     activeEpisode = Number.isInteger(entry.activeEpisode) && entry.activeEpisode >= 0 && entry.activeEpisode < episodes.length ? entry.activeEpisode : 0;
-    body.value = episodes[activeEpisode];
-    current = {id: entry.id, name: name.value, episodes: [...episodes], activeEpisode};
+    episodeDetails = normalizeEpisodeDetails(entry.episodeDetails, entry);
+    showEpisodeFields();
+    current = {id: entry.id, name: name.value, episodes: [...episodes], episodeDetails: [...episodeDetails], activeEpisode};
     renderEpisodes();
     syncCloseGuard();
   }
@@ -741,11 +806,13 @@ syncPlayback();
   function saveScript(event) {
     event.preventDefault();
     if (form.hidden) return;
+    syncEpisodeFields();
     const entry = {
       id: current.id || crypto.randomUUID(),
       name: (name.value.trim() || "未命名剧本").slice(0, 120),
       body: body.value,
-      episodes: episodes.map((text,index) => index === activeEpisode ? body.value : text),
+      episodes: [...episodes],
+      episodeDetails: [...episodeDetails],
       activeEpisode,
       updatedAt: Date.now()
     };
@@ -808,6 +875,7 @@ syncPlayback();
       if (request !== importRequest || !canReplace()) return;
       loadEditor({id: null, name: "", body: ""});
       name.value = file.name.replace(/\.[^.]+$/, "").slice(0, 120);
+      setEpisodeTab("body");
       body.value = text;
       list.querySelector("[aria-current]")?.removeAttribute("aria-current");
       syncCloseGuard();
@@ -844,7 +912,10 @@ syncPlayback();
       name.value = draft.name;
       if (Array.isArray(draft.episodes) && draft.episodes.length) episodes = [...draft.episodes];
       if (Number.isInteger(draft.activeEpisode) && draft.activeEpisode >= 0 && draft.activeEpisode < episodes.length) activeEpisode = draft.activeEpisode;
+      episodeDetails = normalizeEpisodeDetails(draft.episodeDetails ?? draft.original.episodeDetails, draft.original);
+      showEpisodeFields();
       body.value = draft.body;
+      setEpisodeTab(draft.activeTab ?? "body");
       renderEpisodes();
       syncCloseGuard();
       if (isDirty()) showStatus("已恢复未保存的剧本草稿");

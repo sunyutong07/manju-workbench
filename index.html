@@ -287,19 +287,6 @@ select option:checked{background:#44325e;color:#f5eeff}
 .agent-composer-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:3px 12px;margin:0 12px 9px;color:#bcaecb;font-size:11px;line-height:1.5}
 .agent-composer-meta span:first-child{min-width:0;overflow-wrap:anywhere}
 .agent-composer-meta strong{color:#ddd0ef;font-weight:500}
-.script-directory{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:10px}
-.script-directory h3{margin:0}
-.script-episode-grid{display:grid;gap:4px;list-style:none;margin:0;padding:0}
-.script-episode-grid small{display:block;margin-top:4px;color:#b9aaca}
-.script-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-.script-tabs button[aria-pressed=true]{border-color:#d8baff70;background:#b894f82c}
-.script-stage{display:block;min-width:0}
-.script-stage[hidden]{display:none}
-.script-start{padding:clamp(26px,7vw,90px) 15px;text-align:center;border:1px dashed #d9b9ff32;border-radius:16px;background:#ffffff05}
-.script-start[hidden]{display:none}
-.script-start h3{margin:0 0 13px;font-size:19px;font-weight:500}
-.script-count{margin:4px 0 0;color:#b9aaca;font-size:12px}
-.script-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.script-meta label{font-size:12px;color:#c9b7dc}.script-meta select{margin-left:5px;padding:5px 8px;border:1px solid #e2cdff2a;border-radius:8px;background:#100b1d;color:#f5effc;font:inherit}
 </style>
 </head>
 <body>
@@ -376,32 +363,20 @@ select option:checked{background:#44325e;color:#f5eeff}
 <button class="script-button" type="button" id="script-import">导入文本</button>
 <input type="file" id="script-file" accept=".txt,.md,.text,text/plain,text/markdown" hidden>
 <button class="script-button primary" type="submit" form="script-editor" disabled>保存剧本</button>
-<button class="script-button" id="script-export" type="button" disabled>导出 TXT</button>
-<button class="script-button" type="button" data-script-agent="generate">生成剧本</button>
-<button class="script-button" type="button" data-script-agent="review" disabled>质量审核</button>
-<button class="script-button" type="button" data-script-agent="assets" disabled>解析剧本资产</button>
 </div>
 </header>
 <div class="script-workspace">
 <aside class="script-episodes" aria-labelledby="script-episodes-title">
-<div class="script-directory"><h3 id="script-episodes-title">分集目录</h3><button class="script-button" id="script-add-episode" type="button" aria-label="新建分集">＋</button></div>
-<ul class="script-episode-grid" id="script-episode-list"></ul>
+<h3 id="script-episodes-title">分集</h3>
+<p>暂无分集</p>
 </aside>
 <div class="script-desk">
-<div class="script-start" id="script-start"><h3>开始创作剧本</h3><button class="script-button" id="script-start-new" type="button">新建分集</button></div>
 <form class="script-editor" id="script-editor" hidden>
 <div class="script-document">
 <label class="script-label" for="script-name">剧本名称</label>
 <input class="script-input" id="script-name" maxlength="120" placeholder="未命名剧本" autocomplete="off">
-<div class="script-meta"><p class="script-count" id="script-count">剧本正文 0 字</p><label>目标时长 <select id="script-duration"><option value="60">60 秒</option><option value="90" selected>90 秒</option><option value="120">120 秒</option></select></label></div>
-<div class="script-tabs" role="group" aria-label="剧本内容">
-<button class="script-button" type="button" data-script-tab="setting" aria-controls="script-stage-setting" aria-pressed="false">故事设定</button>
-<button class="script-button" type="button" data-script-tab="outline" aria-controls="script-stage-outline" aria-pressed="false">分集大纲</button>
-<button class="script-button" type="button" data-script-tab="body" aria-controls="script-stage-body" aria-pressed="true">剧本正文</button>
-</div>
-<div class="script-stage" id="script-stage-setting" hidden><textarea class="script-body" id="script-setting" aria-label="故事设定" placeholder="填写题材、世界观和主要人物。"></textarea></div>
-<div class="script-stage" id="script-stage-outline" hidden><textarea class="script-body" id="script-outline" aria-label="分集大纲" placeholder="填写本集的开场、冲突、转折和结尾。"></textarea></div>
-<div class="script-stage" id="script-stage-body"><textarea class="script-body" id="script-body" aria-label="剧本正文" placeholder="在此编写或粘贴剧本正文。"></textarea></div>
+<label class="script-label" for="script-body">剧本正文</label>
+<textarea class="script-body" id="script-body" placeholder="在此编写或粘贴剧本正文。"></textarea>
 </div>
 </form>
 <p class="script-status" id="script-status" role="status"></p>
@@ -613,33 +588,7 @@ syncPlayback();
   const fileInput = document.querySelector("#script-file");
   const status = document.querySelector("#script-status");
 
-  const setting = document.getElementById("script-setting");
-  const outline = document.getElementById("script-outline");
-  const duration = document.getElementById("script-duration");
-  const episodeList = document.getElementById("script-episode-list");
-  const tabs = [...form.querySelectorAll("[data-script-tab]")];
-  let activeTab = "body";
-  let current = {id: null, name: "", body: "", setting: "", outline: "", duration: "90"};
-
-  function setTab(id) {
-    activeTab = id;
-    for (const tab of tabs) {
-      const active = tab.dataset.scriptTab === id;
-      tab.setAttribute("aria-pressed", String(active));
-      document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
-    }
-  }
-  for (const tab of tabs) tab.addEventListener("click", () => {
-    setTab(tab.dataset.scriptTab);
-    syncCloseGuard();
-  });
-
-  function updateScriptStats() {
-    const count = [...body.value.replace(/\s/g, "")].length;
-    document.getElementById("script-count").textContent = "剧本正文 " + count + " 字";
-    document.getElementById("script-export").disabled = count === 0;
-    for (const button of document.querySelectorAll('[data-script-agent]:not([data-script-agent="generate"])')) button.disabled = count === 0;
-  }
+  let current = {id: null, name: "", body: ""};
   let importRequest = 0;
   let beforeUnloadActive = false;
 
@@ -655,7 +604,7 @@ syncPlayback();
   }
 
   function isDirty() {
-    return name.value !== current.name || body.value !== current.body || setting.value !== current.setting || outline.value !== current.outline || duration.value !== current.duration;
+    return name.value !== current.name || body.value !== current.body;
   }
 
   function preventClose(event) {
@@ -668,7 +617,7 @@ syncPlayback();
     if (form.hidden) return true;
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        original: current, name: name.value, body: body.value, setting: setting.value, outline: outline.value, duration: duration.value, tab: activeTab
+        original: current, name: name.value, body: body.value
       }));
       return true;
     } catch {
@@ -687,31 +636,23 @@ syncPlayback();
 
   function loadEditor(entry) {
     form.hidden = false;
-    document.getElementById("script-start").hidden = true;
     saveButton.disabled = false;
     name.value = entry.name;
     body.value = entry.body;
-    setting.value = entry.setting ?? "";
-    outline.value = entry.outline ?? "";
-    duration.value = entry.duration ?? "90";
-    current = {id: entry.id, name: name.value, body: body.value, setting: setting.value, outline: outline.value, duration: duration.value};
-    updateScriptStats();
+    current = {id: entry.id, name: name.value, body: body.value};
     syncCloseGuard();
   }
 
   function renderLibrary(entries) {
     list.replaceChildren();
-    episodeList.replaceChildren();
     if (!entries.length) {
       const empty = document.createElement("li");
       empty.className = "script-empty";
       empty.textContent = "暂无已保存剧本";
       list.append(empty);
-      episodeList.append(empty.cloneNode(true));
       return;
     }
 
-    const ordered = [...entries].sort((a,b)=>(a.episodeOrder ?? a.updatedAt)-(b.episodeOrder ?? b.updatedAt));
     for (const entry of entries) {
       const row = document.createElement("li");
       const button = document.createElement("button");
@@ -735,16 +676,6 @@ syncPlayback();
       });
       row.append(button);
       list.append(row);
-      const episode = document.createElement("li");
-      const choice = button.cloneNode(true);
-      choice.textContent = "第 " + (ordered.indexOf(entry) + 1) + " 集 · " + entry.name;
-      const count = document.createElement("small");
-      count.textContent = [...entry.body.replace(/\s/g,"")].length + " 字";
-      choice.append(count);
-      choice.addEventListener("click", () => button.click());
-      episode.append(choice);
-      episodeList.insertBefore(episode, [...episodeList.children].find(item => Number(item.dataset.position) > ordered.indexOf(entry)) ?? null);
-      episode.dataset.position = String(ordered.indexOf(entry));
     }
   }
 
@@ -759,20 +690,15 @@ syncPlayback();
       id: current.id || crypto.randomUUID(),
       name: (name.value.trim() || "未命名剧本").slice(0, 120),
       body: body.value,
-      setting: setting.value, outline: outline.value, duration: duration.value,
       updatedAt: Date.now()
     };
     try {
-      const previous = storageContents();
-      const existing = previous.find(item=>item.id===entry.id);
-      entry.episodeOrder = existing?.episodeOrder ?? existing?.updatedAt ?? Date.now();
-      const entries = [entry, ...previous.filter(item => item.id !== entry.id)];
+      const entries = [entry, ...storageContents().filter(item => item.id !== entry.id)];
       localStorage.setItem(storageKey, JSON.stringify(entries));
       importRequest++;
       loadEditor(entry);
       renderLibrary(entries);
       showStatus("已保存到本机");
-      return entry;
     } catch {
       showStatus("保存失败，请检查浏览器的本地存储是否可用或空间是否充足。", true);
     }
@@ -823,7 +749,6 @@ syncPlayback();
       loadEditor({id: null, name: "", body: ""});
       name.value = file.name.replace(/\.[^.]+$/, "").slice(0, 120);
       body.value = text;
-      setTab("body"); updateScriptStats();
       list.querySelector("[aria-current]")?.removeAttribute("aria-current");
       syncCloseGuard();
       showStatus("已导入「" + file.name + "」，保存后会加入剧本列表。");
@@ -834,59 +759,9 @@ syncPlayback();
   });
 
   form.addEventListener("input", () => {
-    updateScriptStats();
     syncCloseGuard();
     showStatus(isDirty() ? "有未保存的修改" : current.id ? "已保存到本机" : "");
   });
-  for (const id of ["script-add-episode","script-start-new"]) {
-    document.getElementById(id).addEventListener("click",()=>document.getElementById("script-new").click());
-  }
-  document.getElementById("script-export").addEventListener("click",()=>{
-    const url=URL.createObjectURL(new Blob([body.value],{type:"text/plain;charset=utf-8"}));
-    const link=document.createElement("a");
-    link.href=url;
-    link.download=(name.value.trim().replace(/[<>:"/\\|?*]/g,"_") || "剧本")+".txt";
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-  });
-  function writeGeneratedEpisode(episode, text) {
-    const entries = storageContents();
-    const target = entries.find(entry => entry.id === episode.id);
-    if (!target) throw Error("目标分集已不存在，生成内容仍可在 Agent 中查看");
-    if (target.body !== episode.body || (current.id === episode.id && body.value !== episode.body)) {
-      throw Error("生成期间正文已修改，生成内容保留在 Agent 中");
-    }
-    target.body = text;
-    target.updatedAt = Date.now();
-    localStorage.setItem(storageKey, JSON.stringify(entries));
-    if (current.id === episode.id) {
-      body.value = text;
-      current.body = text;
-      setTab("body");
-      updateScriptStats();
-      syncCloseGuard();
-      showStatus("生成正文已写入当前分集");
-    }
-    renderLibrary(storageContents());
-  }
-
-  for (const button of document.querySelectorAll("[data-script-agent]")) button.addEventListener("click",()=>{
-    const kind=button.dataset.scriptAgent;
-    if (kind==="generate" && form.hidden) { showStatus("请先打开或新建分集", true); return; }
-    if (kind==="generate" && document.getElementById("agent-run").disabled) { showStatus("Agent 正在运行，请稍后再试", true); return; }
-    const context=[["目标时长",duration.value+" 秒"],["剧本名称",name.value],["故事设定",setting.value],["分集大纲",outline.value],["剧本正文",body.value]]
-      .filter(([,text])=>text.trim()).map(([label,text])=>label+"\n"+text).join("\n\n");
-    const prompts={generate:"根据故事设定、分集大纲和目标时长生成本集完整剧本。只输出剧本正文。",review:"请审核本集剧本的节奏、人物动机、情节连贯性和可拍摄性，输出修改建议。",assets:"请从本集剧本中提取人物、场景和关键道具，标注对应情节。"};
-    dispatchEvent(new CustomEvent("script-agent-task",{detail:{
-      kind, prompt:[prompts[kind],context].filter(Boolean).join("\n\n"),
-      prepare: kind==="generate" ? ()=>{
-        const episode=saveScript(new Event("submit"));
-        if (!episode) throw Error("无法保存目标分集");
-        return text=>writeGeneratedEpisode(episode,text);
-      } : null
-    }}));
-  });
-
   form.addEventListener("submit", saveScript);
   document.addEventListener("keydown", event => {
     if (location.hash === "#script" && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
@@ -908,10 +783,6 @@ syncPlayback();
       loadEditor(draft.original);
       name.value = draft.name;
       body.value = draft.body;
-      setting.value = draft.setting ?? ""; outline.value = draft.outline ?? "";
-      duration.value = draft.duration ?? draft.original.duration ?? "90";
-      if (tabs.some(tab=>tab.dataset.scriptTab===draft.tab)) setTab(draft.tab);
-      updateScriptStats();
       syncCloseGuard();
       if (isDirty()) showStatus("已恢复未保存的剧本草稿");
     }
@@ -1760,7 +1631,6 @@ syncPlayback();
  get("agent-clear-skill").addEventListener("click",()=>selectSkill(null));
  get("agent-new").addEventListener("click",()=>{
    if(controller)return;
-   scriptTask=null;
    archiveCurrent();
    input.value="";output.textContent="";get("agent-message").textContent="";get("agent-log").replaceChildren();
    get("agent-welcome").hidden=false;selectSkill(null);renderSkillCards();feedback("等待运行");input.focus();
@@ -1773,20 +1643,20 @@ syncPlayback();
    const records = readRecords(resultKey);
    const scriptKey = "yt-workbench:scripts:v1";
    const previousScripts = localStorage.getItem(scriptKey);
-   if (record.module === "script" && !["review","generate"].includes(record.kind)) {
+   if (record.module === "script") {
      const scripts = readRecords(scriptKey);
      localStorage.setItem(scriptKey,JSON.stringify([{id:record.id,name:record.title.slice(0,120),body:record.content,updatedAt:record.createdAt},...scripts]));
    }
    try {
      localStorage.setItem(resultKey,JSON.stringify([record,...records]));
    } catch (error) {
-     if (record.module === "script" && !["review","generate"].includes(record.kind)) {
+     if (record.module === "script") {
        if (previousScripts === null) localStorage.removeItem(scriptKey);
        else localStorage.setItem(scriptKey,previousScripts);
      }
      throw error;
    }
-   if (record.module === "script" && !["review","generate"].includes(record.kind)) dispatchEvent(new StorageEvent("storage",{key:scriptKey}));
+   if (record.module === "script") dispatchEvent(new StorageEvent("storage",{key:scriptKey}));
    renderResults();
  }
  async function askModel(config,prompt) {
@@ -1801,16 +1671,6 @@ syncPlayback();
  }
  try { renderResults(); } catch { feedback("无法读取生成记录",true); }
  addEventListener("storage",event=>{if(event.key===resultKey || event.key===null) {try{renderResults()}catch{feedback("无法读取生成记录",true)}}});
- let scriptTask = null;
- addEventListener("script-agent-task",event=>{
-   if(controller)return;
-   toggle(true);
-   scriptTask={kind:event.detail.kind,prepare:event.detail.prepare};
-   input.value=event.detail.prompt;
-   saveSession();
-   input.focus();
-   if (scriptTask.kind==="generate") get("agent-form").requestSubmit();
- });
  get("agent-form").addEventListener("submit",async event=>{
    event.preventDefault();
    if (controller) return;
@@ -1819,8 +1679,6 @@ syncPlayback();
    const prompt = input.value.trim();
    if (!config || !prompt) { feedback("请选择文本模型并输入任务",true); return; }
    if (config.channelDeleted) { feedback("该模型的渠道已删除 请在 API 中重新保存渠道后再运行",true); return; }
-   const task=scriptTask;
-   scriptTask=null;
    archiveCurrent();
    controller = new AbortController();
    const timeout = setTimeout(()=>controller?.abort(),180000);
@@ -1835,7 +1693,7 @@ syncPlayback();
      const skills = readRecords("yt-workbench:skills:v1");
      const available = [...targets].map(([id,name])=>({id,name,skills:skills.filter(s=>s.module===id).map(s=>s.name)}));
      addLog("正在识别目标模块");
-     const route = task ? JSON.stringify({module:task.kind==="assets"?"character":"script",title:{generate:"生成剧本",review:"剧本质量审核",assets:"剧本资产清单"}[task.kind]}) : preferredSkill ? JSON.stringify({module:preferredSkill.module,title:prompt.slice(0,60)}) : await askModel(config, "你是漫剧工作台任务路由器。根据用户指令选一个最适合的目标模块。仅返回 JSON 对象，字段 module 为模块 id，title 为简洁中文任务标题。不要执行任务或返回其他内容。模块列表："+JSON.stringify(available)+"。当前模块："+(location.hash.slice(1)||"workspace")+"。用户指令："+JSON.stringify(prompt));
+     const route = preferredSkill ? JSON.stringify({module:preferredSkill.module,title:prompt.slice(0,60)}) : await askModel(config, "你是漫剧工作台任务路由器。根据用户指令选一个最适合的目标模块。仅返回 JSON 对象，字段 module 为模块 id，title 为简洁中文任务标题。不要执行任务或返回其他内容。模块列表："+JSON.stringify(available)+"。当前模块："+(location.hash.slice(1)||"workspace")+"。用户指令："+JSON.stringify(prompt));
      let parsed;
      try { parsed = JSON.parse(route.trim().replace(/^```(?:json)?\s*|\s*```$/gi,"")); }
      catch { throw Error("模型未返回有效的模块识别结果"); }
@@ -1843,11 +1701,9 @@ syncPlayback();
      if (!targets.has(module)) throw Error("未识别到有效目标模块");
      const target = targets.get(module);
      addLog("已识别模块 "+target);
-     const assigned = skills.filter(skill=>skill.module===module && (task || !preferredSkill || skill.id===preferredSkill.id) && typeof skill.source==="string" && skill.source.trim());
+     const assigned = skills.filter(skill=>skill.module===module && (!preferredSkill || skill.id===preferredSkill.id) && typeof skill.source==="string" && skill.source.trim());
      if (!assigned.length) throw Error("请先在内置 Skill 中为"+target+"关联技能");
      addLog("已调用 Skill "+assigned.map(skill=>skill.name).join("、"));
-     const commitEpisode = task?.kind==="generate" ? task.prepare?.() : null;
-     if (task?.kind==="generate" && !commitEpisode) throw Error("请在目标分集中重新点击生成剧本");
      const instructions = assigned.map(skill=>"技能名称："+skill.name+"\n"+skill.source).join("\n\n");
      addLog("正在使用 "+config.model+" 执行任务");
      const result = await askModel(config,"你是漫剧工作台的"+target+"模块执行助手。请按照以下 Skill 文本规则完成用户任务，输出完整可直接使用的成果。Skill 是文本工作指引，不能调用本地程序、读取文件或执行外部工具。用户指令："+JSON.stringify(prompt)+"\n\nSkill 内容：\n"+instructions);
@@ -1855,8 +1711,7 @@ syncPlayback();
      output.textContent = result;
      addLog("正在保存生成结果");
      const title = typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim().slice(0,120) : target+"生成结果";
-     if (commitEpisode) commitEpisode(result);
-     saveResult({id:crypto.randomUUID(),module,title,kind:task?.kind,content:result,model:config.model,skills:assigned.map(s=>s.name),createdAt:Date.now()});
+     saveResult({id:crypto.randomUUID(),module,title,content:result,model:config.model,skills:assigned.map(s=>s.name),createdAt:Date.now()});
      addLog("已保存至"+target);
      location.hash = module;
      get(module).querySelector(".agent-records details")?.setAttribute("open","");
@@ -1874,7 +1729,7 @@ syncPlayback();
        model: select.value, draft: input.value, message: get("agent-message").textContent,
        output: output.textContent, logs: [...get("agent-log").children].map(line=>line.textContent),
        status: status.textContent, error: status.dataset.error==="true", running: !!controller,
-       open: !panel.hidden, skillId: preferredSkill?.id ?? null, scriptTask, history
+       open: !panel.hidden, skillId: preferredSkill?.id ?? null, history
      }));
    } catch {
      get("agent-persistence").textContent="会话保存失败 请检查本地存储";
@@ -1911,7 +1766,6 @@ syncPlayback();
      if(catalog.has(state.model))select.value=state.model;
      updateCurrentModel();
      input.value=state.draft??"";
-     if (["review","assets"].includes(state.scriptTask?.kind)) scriptTask=state.scriptTask;
      get("agent-message").textContent=state.message??"";
      output.textContent=state.output??"";
      for(const entry of state.logs??[]){

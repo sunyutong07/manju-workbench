@@ -292,6 +292,7 @@ select option:checked{background:#44325e;color:#f5eeff}
 .script-section-tabs button[aria-pressed=true]{background:#b894f82c;border-color:#d8baff70}
 .script-section-panel{display:grid;gap:8px;padding-top:4px}
 .script-section-panel[hidden]{display:none}
+.agent-result-archive{margin-bottom:8px}.agent-result-archive .agent-records{margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -508,6 +509,7 @@ select option:checked{background:#44325e;color:#f5eeff}
 <div class="agent-welcome" id="agent-welcome"><div class="agent-orb" aria-hidden="true">✦</div><h3>一起创作漫剧</h3><p>输入创作任务，Agent 将识别模块并执行关联 Skill。</p>
 <div class="agent-skills-heading"><span>推荐 Skill</span><button class="script-button" id="agent-all-skills" type="button">全部 Skill</button></div>
 <div class="agent-skill-grid" id="agent-skill-grid"></div></div>
+<details class="agent-record agent-result-archive" id="agent-result-archive" hidden><summary>已保存成果</summary><div class="agent-records" id="agent-saved-results"></div></details>
 <div class="agent-history" id="agent-history" aria-label="历史运行"></div>
 <div class="agent-message" id="agent-message" aria-label="用户指令"></div>
 <ol class="agent-log" id="agent-log" aria-label="运行过程" aria-live="polite"></ol>
@@ -1700,28 +1702,21 @@ syncPlayback();
  }
  function renderResults() {
    const records = readRecords(resultKey);
-   for (const [id] of targets) {
-     const view = get(id);
-     let container = view.querySelector(".agent-records");
-     if (!container) {
-       container = document.createElement("div");
-       container.className = "agent-records";
-       container.setAttribute("aria-label","Agent 生成记录");
-       view.append(container);
-     }
-     container.replaceChildren();
-     for (const record of records.filter(item=>item.module===id)) {
-       const details = document.createElement("details");
-       details.className = "agent-record";
-       const title = document.createElement("summary");
-       title.textContent = record.title;
-       const meta = document.createElement("small");
-       meta.textContent = record.model + " · " + new Date(record.createdAt).toLocaleString("zh-CN");
-       const content = document.createElement("pre");
-       content.textContent = record.content;
-       details.append(title,meta,content);
-       container.append(details);
-     }
+   const archive = get("agent-result-archive");
+   const container = get("agent-saved-results");
+   archive.hidden = records.length === 0;
+   container.replaceChildren();
+   for (const record of records) {
+     const details = document.createElement("details");
+     details.className = "agent-record";
+     const title = document.createElement("summary");
+     title.textContent = record.title;
+     const meta = document.createElement("small");
+     meta.textContent = [targets.get(record.module), record.model, new Date(record.createdAt).toLocaleString("zh-CN")].filter(Boolean).join(" · ");
+     const content = document.createElement("pre");
+     content.textContent = record.content;
+     details.append(title,meta,content);
+     container.append(details);
    }
  }
  let preferredSkill = null;
@@ -1848,7 +1843,6 @@ syncPlayback();
      saveResult({id:crypto.randomUUID(),module,title,content:result,model:config.model,skills:assigned.map(s=>s.name),createdAt:Date.now()});
      addLog("已保存至"+target);
      location.hash = module;
-     get(module).querySelector(".agent-records details")?.setAttribute("open","");
      feedback("运行完成");
    } catch (error) {
      const message = error.name==="AbortError"?"运行已停止":error instanceof TypeError?"连接失败 请检查渠道网络和跨域配置":error.message;

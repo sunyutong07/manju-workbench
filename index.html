@@ -1622,6 +1622,10 @@ syncPlayback();
      }
    }catch{feedback("无法读取 Skill 配置",true)}
  }
+ const skillTool=get("agent-skill-tool");
+ document.addEventListener("click",event=>{
+   if(skillTool.open && !event.composedPath().includes(skillTool)) skillTool.open=false;
+ });
  get("agent-all-skills").addEventListener("click",()=>get("studio-skills-open").click());
  get("studio-skills-dialog").addEventListener("close",renderSkillCards);
  get("agent-clear-skill").addEventListener("click",()=>selectSkill(null));

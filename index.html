@@ -1908,6 +1908,7 @@ syncPlayback();
    output.textContent = "";
    get("agent-welcome").hidden = true;
    get("agent-message").textContent = prompt;
+   input.value = "";
    get("agent-log").replaceChildren();
    try {
      const skills = readRecords("yt-workbench:skills:v1");

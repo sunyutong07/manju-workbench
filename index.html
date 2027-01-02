@@ -287,6 +287,7 @@ select option:checked{background:#44325e;color:#f5eeff}
 .agent-composer-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:3px 12px;margin:0 12px 9px;color:#bcaecb;font-size:11px;line-height:1.5}
 .agent-composer-meta span:first-child{min-width:0;overflow-wrap:anywhere}
 .agent-composer-meta strong{color:#ddd0ef;font-weight:500}
+.script-episode-header{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:10px}.script-episode-header h3{margin:0}.script-episode-header button{min-height:27px;padding:1px 7px;font-size:16px}.script-episode-list{display:grid;gap:5px;list-style:none;margin:0;padding:0}
 </style>
 </head>
 <body>
@@ -367,8 +368,9 @@ select option:checked{background:#44325e;color:#f5eeff}
 </header>
 <div class="script-workspace">
 <aside class="script-episodes" aria-labelledby="script-episodes-title">
-<h3 id="script-episodes-title">分集</h3>
-<p>暂无分集</p>
+<div class="script-episode-header"><h3 id="script-episodes-title">分集</h3><button class="script-button" id="script-add-episode" type="button" aria-label="新建分集" title="新建分集">＋</button></div>
+<p id="script-episode-empty">暂无分集</p>
+<ul id="script-episode-list" class="script-episode-list" aria-label="分集目录"></ul>
 </aside>
 <div class="script-desk">
 <form class="script-editor" id="script-editor" hidden>
@@ -588,7 +590,55 @@ syncPlayback();
   const fileInput = document.querySelector("#script-file");
   const status = document.querySelector("#script-status");
 
-  let current = {id: null, name: "", body: ""};
+  const episodeList = document.getElementById("script-episode-list");
+  const episodeEmpty = document.getElementById("script-episode-empty");
+  let current = {id: null, name: "", episodes: []};
+  let episodes = [];
+  let activeEpisode = 0;
+
+  function markActiveEpisode() {
+    [...episodeList.querySelectorAll("button")].forEach((button, index) => {
+      if (index === activeEpisode) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    });
+  }
+
+  function renderEpisodes() {
+    episodeEmpty.hidden = episodes.length > 0;
+    episodeList.replaceChildren();
+    episodes.forEach((_, index) => {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "script-item";
+      button.textContent = "第 " + (index + 1) + " 集";
+      button.addEventListener("click", () => {
+        episodes[activeEpisode] = body.value;
+        activeEpisode = index;
+        body.value = episodes[index];
+        syncCloseGuard();
+        markActiveEpisode();
+      });
+      row.append(button);
+      episodeList.append(row);
+    });
+    markActiveEpisode();
+  }
+
+  document.getElementById("script-add-episode").addEventListener("click", () => {
+    importRequest++;
+    if (form.hidden) loadEditor({id: null, name: "", body: ""});
+    else {
+      episodes[activeEpisode] = body.value;
+      activeEpisode = episodes.length;
+      episodes.push("");
+      body.value = "";
+      syncCloseGuard();
+      renderEpisodes();
+    }
+    showStatus("已新建第 " + (activeEpisode + 1) + " 集");
+    body.focus();
+  });
   let importRequest = 0;
   let beforeUnloadActive = false;
 
@@ -604,7 +654,8 @@ syncPlayback();
   }
 
   function isDirty() {
-    return name.value !== current.name || body.value !== current.body;
+    return name.value !== current.name || episodes.length !== current.episodes.length ||
+      episodes.some((text, index) => (index === activeEpisode ? body.value : text) !== current.episodes[index]);
   }
 
   function preventClose(event) {
@@ -617,7 +668,7 @@ syncPlayback();
     if (form.hidden) return true;
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        original: current, name: name.value, body: body.value
+        original: current, name: name.value, body: body.value, episodes, activeEpisode
       }));
       return true;
     } catch {
@@ -626,6 +677,7 @@ syncPlayback();
   }
 
   function syncCloseGuard() {
+    if (!form.hidden) episodes[activeEpisode] = body.value;
     const draftSaved = persistScriptDraft();
     const needsGuard = isDirty() && !draftSaved;
     if (needsGuard === beforeUnloadActive) return;
@@ -638,8 +690,11 @@ syncPlayback();
     form.hidden = false;
     saveButton.disabled = false;
     name.value = entry.name;
-    body.value = entry.body;
-    current = {id: entry.id, name: name.value, body: body.value};
+    episodes = Array.isArray(entry.episodes) && entry.episodes.length ? [...entry.episodes] : [entry.body ?? ""];
+    activeEpisode = Number.isInteger(entry.activeEpisode) && entry.activeEpisode >= 0 && entry.activeEpisode < episodes.length ? entry.activeEpisode : 0;
+    body.value = episodes[activeEpisode];
+    current = {id: entry.id, name: name.value, episodes: [...episodes], activeEpisode};
+    renderEpisodes();
     syncCloseGuard();
   }
 
@@ -690,10 +745,15 @@ syncPlayback();
       id: current.id || crypto.randomUUID(),
       name: (name.value.trim() || "未命名剧本").slice(0, 120),
       body: body.value,
+      episodes: episodes.map((text,index) => index === activeEpisode ? body.value : text),
+      activeEpisode,
       updatedAt: Date.now()
     };
     try {
-      const entries = [entry, ...storageContents().filter(item => item.id !== entry.id)];
+      const previous = storageContents();
+      entry.body = entry.episodes[0];
+      const saved = {...previous.find(item => item.id === entry.id), ...entry};
+      const entries = [saved, ...previous.filter(item => item.id !== entry.id)];
       localStorage.setItem(storageKey, JSON.stringify(entries));
       importRequest++;
       loadEditor(entry);
@@ -782,7 +842,10 @@ syncPlayback();
     if (draft?.original && typeof draft.name === "string" && typeof draft.body === "string") {
       loadEditor(draft.original);
       name.value = draft.name;
+      if (Array.isArray(draft.episodes) && draft.episodes.length) episodes = [...draft.episodes];
+      if (Number.isInteger(draft.activeEpisode) && draft.activeEpisode >= 0 && draft.activeEpisode < episodes.length) activeEpisode = draft.activeEpisode;
       body.value = draft.body;
+      renderEpisodes();
       syncCloseGuard();
       if (isDirty()) showStatus("已恢复未保存的剧本草稿");
     }

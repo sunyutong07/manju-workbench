@@ -283,6 +283,10 @@ select option:checked{background:#44325e;color:#f5eeff}
 .agent-model-icon{color:#78d2f3;font-size:15px}
 .agent-tool-popup{position:absolute;bottom:calc(100% + 9px);left:0;width:min(260px,70vw);max-height:42vh;overflow:auto;padding:7px;border:1px solid #d9bcff48;border-radius:12px;background:#21182f;box-shadow:0 12px 30px #08050eb0;z-index:2}
 #agent-stop:disabled{display:none}
+.agent-composer{margin-bottom:5px}
+.agent-composer-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:3px 12px;margin:0 12px 9px;color:#bcaecb;font-size:11px;line-height:1.5}
+.agent-composer-meta span:first-child{min-width:0;overflow-wrap:anywhere}
+.agent-composer-meta strong{color:#ddd0ef;font-weight:500}
 </style>
 </head>
 <body>
@@ -505,6 +509,10 @@ select option:checked{background:#44325e;color:#f5eeff}
 <button class="script-button primary agent-send" id="agent-run" type="submit" aria-label="发送任务">↑</button>
 </div>
 </form>
+<p class="agent-composer-meta">
+<span>当前模型 <strong id="agent-current-model" aria-live="polite">未选择</strong></span>
+<span>Enter 发送 · Shift+Enter 换行</span>
+</p>
 </aside>
 </div>
 </div>
@@ -1475,6 +1483,9 @@ syncPlayback();
  let history = [];
  let restoring = true;
  function feedback(message, error = false) { status.textContent = message; status.dataset.error = String(error); saveSession(); }
+ function updateCurrentModel() {
+   get("agent-current-model").textContent = catalog.get(select.value)?.model || "未选择";
+ }
  function refreshModels() {
    const previous = select.value;
    catalog = new Map();
@@ -1501,6 +1512,7 @@ syncPlayback();
      if (!catalog.size) feedback("请先在 API 中保存渠道和文本模型");
      else if (status.textContent === "请先在 API 中保存渠道和文本模型") feedback("等待运行");
    } catch { feedback("无法读取文本模型",true); }
+   updateCurrentModel();
  }
  function toggle(open) {
    panel.hidden = !open;
@@ -1748,6 +1760,7 @@ syncPlayback();
      history=Array.isArray(state.history)?state.history:[];
      renderHistory();
      if(catalog.has(state.model))select.value=state.model;
+     updateCurrentModel();
      input.value=state.draft??"";
      get("agent-message").textContent=state.message??"";
      output.textContent=state.output??"";
@@ -1764,7 +1777,7 @@ syncPlayback();
    finally{restoring=false;saveSession()}
  }
  input.addEventListener("input",saveSession);
- select.addEventListener("change",saveSession);
+ select.addEventListener("change",()=>{updateCurrentModel();saveSession()});
  addEventListener("pagehide",saveSession);
  restoreSession();
 })();

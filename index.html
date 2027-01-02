@@ -841,55 +841,74 @@ syncPlayback();
     event.detail.target = {
       id: current.id, draftId: current.draftId, index: activeEpisode,
       name: name.value, body: body.value, originalBody: current.episodes[activeEpisode] ?? "",
+      originalSetting: current.episodeDetails[activeEpisode]?.setting ?? "",
+      originalOutline: current.episodeDetails[activeEpisode]?.outline ?? "",
       setting: setting.value, outline: outline.value
     };
   });
 
   addEventListener("agent-script-write", event => {
-    const {target, text} = event.detail;
+    const {target, content} = event.detail;
     try {
       const sameEditor = !form.hidden && (target.id ? current.id === target.id : current.draftId === target.draftId && !current.id);
+      const details = {setting: content.setting, outline: content.outline};
       if (sameEditor) {
         syncEpisodeFields();
-        if (episodes[target.index] !== target.body) throw Error("该集正文已修改，生成内容已保留在 Agent");
+        const editing = episodeDetails[target.index];
+        if (episodes[target.index] !== target.body || editing?.setting !== target.setting || editing?.outline !== target.outline) {
+          throw Error("该集内容已修改，生成内容已保留在 Agent");
+        }
       }
       if (target.id) {
         const entries = storageContents();
         const record = entries.find(item=>item.id===target.id);
         if (!record) throw Error("目标剧本已不存在，生成内容已保留在 Agent");
         const stored = Array.isArray(record.episodes) && record.episodes.length ? [...record.episodes] : [record.body ?? ""];
-        if (target.index < stored.length && stored[target.index] !== target.originalBody && stored[target.index] !== target.body) {
-          throw Error("该集已有更新，生成内容已保留在 Agent");
-        }
-        if (target.index >= stored.length) {
-          if (!sameEditor || target.index >= episodes.length) throw Error("目标分集尚未保存，生成内容已保留在 Agent");
-          stored.push(...episodes.slice(stored.length,target.index+1));
-          record.episodeDetails = normalizeEpisodeDetails(record.episodeDetails, record);
-          for (let index=0; index<stored.length; index++) {
-            if (index >= current.episodes.length) record.episodeDetails[index] = episodeDetails[index];
+        const storedDetails = stored.map((_,index)=>{
+          const values = record.episodeDetails?.[index] ?? (index===0 ? record : null);
+          return {setting:values?.setting ?? "",outline:values?.outline ?? ""};
+        });
+        if (target.index < stored.length) {
+          const latest = storedDetails[target.index];
+          const changed = (saved,original,atStart)=>saved!==original && saved!==atStart;
+          if (changed(stored[target.index],target.originalBody,target.body) ||
+              changed(latest.setting,target.originalSetting ?? target.setting,target.setting) ||
+              changed(latest.outline,target.originalOutline ?? target.outline,target.outline)) {
+            throw Error("该集已有更新，生成内容已保留在 Agent");
           }
+        } else {
+          if (!sameEditor || target.index >= episodes.length) throw Error("目标分集尚未保存，生成内容已保留在 Agent");
+          storedDetails.push(...episodeDetails.slice(stored.length,target.index+1));
+          stored.push(...episodes.slice(stored.length,target.index+1));
         }
-        stored[target.index] = text;
+        stored[target.index] = content.body;
+        storedDetails[target.index] = details;
         record.episodes = stored;
+        record.episodeDetails = storedDetails;
         record.body = stored[0];
         record.updatedAt = Date.now();
         localStorage.setItem(storageKey, JSON.stringify(entries));
-        if (sameEditor) current.episodes = [...stored];
+        if (sameEditor) {
+          current.episodes = [...stored];
+          current.episodeDetails = [...storedDetails];
+        }
         renderLibrary(storageContents());
       } else if (!sameEditor) {
         throw Error("请返回发起任务的剧本草稿，生成内容已保留在 Agent");
       }
       if (sameEditor) {
-        episodes[target.index] = text;
+        episodes[target.index] = content.body;
+        episodeDetails[target.index] = details;
         showEpisodeFields();
         if (activeEpisode === target.index) setEpisodeTab("body");
-        if (!persistScriptDraft() && !target.id) throw Error("正文已填入，但本地草稿保存失败");
+        if (!persistScriptDraft() && !target.id) throw Error("内容已填入，但本地草稿保存失败");
       }
       event.detail.saved = true;
     } catch (error) {
       event.detail.error = error.message;
     }
   });
+
 
   function readText(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -1856,6 +1875,17 @@ syncPlayback();
    return JSON.stringify({剧本名称:target.name,分集:target.index+1,故事设定:target.setting,分集大纲:target.outline,原有正文:target.body});
  }
 
+ function readScriptContent(text) {
+   const fenced = text.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+   let content;
+   try { content = JSON.parse(fenced ? fenced[1] : text); }
+   catch { throw Error("模型未返回可区分的三项内容，结果已保留在 Agent，可重新确认生成"); }
+   if (!["setting","outline","body"].every(field=>typeof content?.[field]==="string" && content[field].trim())) {
+     throw Error("生成结果缺少故事设定、分集大纲或剧本正文，已保留在 Agent，可重新确认生成");
+   }
+   return {setting:content.setting.trim(),outline:content.outline.trim(),body:content.body.trim()};
+ }
+
  confirmScript.addEventListener("click", async () => {
    if (controller || !pendingScript) return;
    refreshModels();
@@ -1869,14 +1899,17 @@ syncPlayback();
    stop.disabled = false;
    try {
      addLog("已确认方案 正在生成第 "+(task.target.index+1)+" 集正文");
-     const text = await askModel(config,"用户已明确确认方案。根据原指令、分集资料、确认方案和 Skill 直接生成最终剧本，只输出正文。不要再次询问确认，不要输出方案、过程或解释。\n原指令："+JSON.stringify(task.prompt)+"\n分集资料："+scriptContext(task.target)+"\n已确认方案：\n"+task.plan+"\nSkill：\n"+task.instructions);
+     const text = await askModel(config,"用户已明确确认方案。结合原指令、分集资料、确认方案和 Skill 生成内容。只返回一个有效的 JSON 对象，必须包含三个非空字符串字段：setting（本集故事设定）、outline（本集分集大纲）、body（完整剧本正文）。正文换行使用 JSON 转义。不要再次询问确认，不要输出流程、解释或其他字段。\n原指令："+JSON.stringify(task.prompt)+"\n分集资料："+scriptContext(task.target)+"\n已确认方案：\n"+task.plan+"\nSkill：\n"+task.instructions);
      controller.signal.throwIfAborted();
      output.textContent = text;
-     const write = {target:task.target,text,saved:false};
+     const content = readScriptContent(text);
+     output.textContent = [["故事设定",content.setting],["分集大纲",content.outline],["剧本正文",content.body]]
+       .map(([label,value])=>label+"\n"+value).join("\n\n");
+     const write = {target:task.target,content,saved:false};
      dispatchEvent(new CustomEvent("agent-script-write",{detail:write}));
      if (!write.saved) throw Error(write.error || "无法写入目标分集");
      setPendingScript(null);
-     addLog("已写入第 "+(task.target.index+1)+" 集剧本正文");
+     addLog("已写入第 "+(task.target.index+1)+" 集的故事设定、分集大纲和剧本正文");
      feedback("运行完成");
    } catch(error) {
      const message = error.name==="AbortError" ? "运行已停止" : error.message;
